@@ -8,6 +8,14 @@ Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
 
 Corpus tag: `corpus/v1.0.0`
 
+Skill: verification-audit 1.2.0
+
+Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `e82d774d55616522dfc76cb06f8b90551c940106f0192f1bac2673359c59715f`
+
+Generator model: unknown
+
+Verifier model: fixture author, no model review
+
 ## Assumptions
 
 None.

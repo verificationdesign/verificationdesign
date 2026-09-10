@@ -1,7 +1,18 @@
 {
   "corpus_revision": "f8c268f12b40eebe5dbe017bb5ea949c88519197",
+  "skill": {
+    "name": "verification-audit",
+    "version": "1.2.0",
+    "catalog_sha256": "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea",
+    "principles_sha256": "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a",
+    "checklist_sha256": "e82d774d55616522dfc76cb06f8b90551c940106f0192f1bac2673359c59715f"
+  },
   "artifact": "skills/fixtures/audit-missing-evidence/artifact",
   "scope": "Audit the deployed nightly inventory summarizer and its verification behavior.",
+  "models": {
+    "generator": "unknown",
+    "verifier": "fixture author, no model review"
+  },
   "checks": [
     {
       "principle": 1,
