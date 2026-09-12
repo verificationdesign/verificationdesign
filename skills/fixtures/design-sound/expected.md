@@ -8,7 +8,7 @@ Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
 
 Corpus tag: `corpus/v1.0.0`
 
-Skill: verification-design 1.2.0
+Skill: verification-design 1.3.0
 
 Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`
 
@@ -42,7 +42,11 @@ Patterns: none
 
 ## Measurements
 
-- fixture-check: command `python3 artifact/check.py`; env `{}`; exit 0; artifact revision ``; log none; note: Reproduced during fixture update; stdout was empty.
+- fixture-check: kind execution; env `{}`; exit 0; artifact revision ``; log none; note: Reproduced during fixture update; stdout was empty.
+
+```text
+python3 artifact/check.py
+```
 
 ## Summary
 
@@ -282,6 +286,10 @@ None in the judgment record.
 
 Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`.
 
+Principles: [verificationdesign.com][principles] ([pinned source][principles-src]).
+
+[principles]: https://verificationdesign.com/principles/
+[principles-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md
 [comparator]: https://verificationdesign.com/patterns/verification/comparator/
 [comparator-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/comparator.md
 [executable-analog]: https://verificationdesign.com/patterns/verification/executable-analog/

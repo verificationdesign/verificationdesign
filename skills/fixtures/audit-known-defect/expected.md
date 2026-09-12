@@ -8,9 +8,9 @@ Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
 
 Corpus tag: `corpus/v1.0.0`
 
-Skill: verification-audit 1.2.0
+Skill: verification-audit 1.3.0
 
-Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `e82d774d55616522dfc76cb06f8b90551c940106f0192f1bac2673359c59715f`
+Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486`
 
 Generator model: unknown
 
@@ -49,10 +49,12 @@ Failure: The agent reviews itself and misses obvious problems.
 
 Failure note: The same self-review cause can affect multiple findings; this fixture records one defect.
 
-- [Blind Oracle][blind-oracle] ([pinned source][blind-oracle-src])
-- [Cross-Family][cross-family] ([pinned source][cross-family-src])
-- [Adversary][adversary] ([pinned source][adversary-src])
-- [Admissibility Gate][admissibility-gate] ([pinned source][admissibility-gate-src])
+Candidate cards from the failure map (a lookup, not an applicability judgment):
+
+- judged applicable: [Blind Oracle][blind-oracle] ([pinned source][blind-oracle-src])
+- candidate: [Cross-Family][cross-family] ([pinned source][cross-family-src])
+- candidate: [Adversary][adversary] ([pinned source][adversary-src])
+- candidate: [Admissibility Gate][admissibility-gate] ([pinned source][admissibility-gate-src])
 
 ## Checked and sound
 
@@ -142,7 +144,7 @@ Reason: Not checked: this fixture isolates generator/verifier independence; no o
 
 ### Principle 7
 
-What evidence supports the selected verifier for this artifact and scope? [Principles][p7]
+When model review is used, what evidence supports the selected verifier model family for this artifact and scope? [Principles][p7]
 
 Reason: Not checked: this fixture isolates generator/verifier independence; no other check was performed.
 
@@ -180,6 +182,10 @@ Reason: artifact/workflow.md:1-4 describes review ownership but no retention per
 
 Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`.
 
+Principles: [verificationdesign.com][principles] ([pinned source][principles-src]).
+
+[principles]: https://verificationdesign.com/principles/
+[principles-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md
 [p2]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#2-independence-between-generation-and-verification
 [blind-oracle]: https://verificationdesign.com/patterns/verification/blind-oracle/
 [blind-oracle-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/blind-oracle.md

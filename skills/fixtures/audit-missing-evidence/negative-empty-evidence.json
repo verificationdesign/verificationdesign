@@ -2,10 +2,10 @@
   "corpus_revision": "f8c268f12b40eebe5dbe017bb5ea949c88519197",
   "skill": {
     "name": "verification-audit",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "catalog_sha256": "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea",
     "principles_sha256": "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a",
-    "checklist_sha256": "e82d774d55616522dfc76cb06f8b90551c940106f0192f1bac2673359c59715f"
+    "checklist_sha256": "9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486"
   },
   "artifact": "skills/fixtures/audit-missing-evidence/artifact",
   "scope": "Audit the deployed nightly inventory summarizer and its verification behavior.",
@@ -133,7 +133,7 @@
     },
     {
       "principle": 7,
-      "question": "What evidence supports the selected verifier for this artifact and scope? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#7-cross-family-beats-self-verification)",
+      "question": "When model review is used, what evidence supports the selected verifier model family for this artifact and scope? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#7-cross-family-beats-self-verification)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
