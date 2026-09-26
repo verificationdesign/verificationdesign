@@ -8,7 +8,7 @@ Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
 
 Corpus tag: `corpus/v1.0.0`
 
-Skill: verification-audit 1.5.1
+Skill: verification-audit 1.6.0
 
 Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486`
 
@@ -27,6 +27,7 @@ Defects: 1. high: 1; medium: 0; low: 0.
 Author-assigned cause groups: 0; ungrouped defect rows: 1.
 
 - defect: 1
+- conflict: 0
 - sound: 0
 - not-applicable: 1
 - not-checked: 16
@@ -58,6 +59,10 @@ Candidate cards from the failure map (a lookup, not an applicability judgment):
 - candidate: [Adversary][adversary] ([pinned source][adversary-src])
 - candidate: [Admissibility Gate][admissibility-gate] ([pinned source][admissibility-gate-src])
 
+## Requirement conflicts
+
+None.
+
 ## Checked and sound
 
 None.
@@ -68,7 +73,7 @@ None.
 
 When independent reviewers disagree, where are their claims and evidence recorded separately? [Principles][p8]
 
-Reason: artifact/workflow.md:3-4 names one generating agent reviewing its own output; no independent reviewers exist to disagree.
+Reason: Construct absent: Parent absence is filed as a defect at check index 2. artifact/workflow.md:3-4 names one generating agent reviewing its own output; no independent reviewers exist to disagree.
 
 ## Not checked
 

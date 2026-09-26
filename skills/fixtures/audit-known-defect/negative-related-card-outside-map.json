@@ -2,7 +2,7 @@
   "corpus_revision": "f8c268f12b40eebe5dbe017bb5ea949c88519197",
   "skill": {
     "name": "verification-audit",
-    "version": "1.5.1",
+    "version": "1.6.0",
     "catalog_sha256": "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea",
     "principles_sha256": "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a",
     "checklist_sha256": "9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486"
@@ -147,7 +147,7 @@
       "principle": 8,
       "question": "When independent reviewers disagree, where are their claims and evidence recorded separately? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#8-simulate-debate)",
       "status": "not-applicable",
-      "evidence": "artifact/workflow.md:3-4 names one generating agent reviewing its own output; no independent reviewers exist to disagree.",
+      "evidence": "Construct absent: Parent absence is filed as a defect at check index 2. artifact/workflow.md:3-4 names one generating agent reviewing its own output; no independent reviewers exist to disagree.",
       "failure": null,
       "failure_note": "",
       "severity": null
