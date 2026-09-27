@@ -8,7 +8,7 @@ Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
 
 Corpus tag: `corpus/v1.0.0`
 
-Skill: verification-audit 1.6.0
+Skill: verification-audit 1.6.1
 
 Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486`
 

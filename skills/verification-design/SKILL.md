@@ -6,7 +6,7 @@ compatibility: Python 3.11 or later, standard library only. Explicit-only invoca
 disable-model-invocation: true
 metadata:
   disable-model-invocation: "true"
-  version: "1.6.0"
+  version: "1.6.1"
   corpus-revision: "f8c268f12b40eebe5dbe017bb5ea949c88519197"
   corpus-tag: "corpus/v1.0.0"
   catalog-sha256: "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea"
