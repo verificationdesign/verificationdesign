@@ -1,5 +1,29 @@
 # Changelog
 
+## skills/v1.7.0 (2026-11-26)
+
+Release candidate. Pins unchanged `corpus/v1.0.0`. Both rendered documents
+(`findings.md` and `verification-plan.md`) now open with a compact `## Result` section
+placed directly after the scope line, before provenance. The audit Result is built from
+the validated record alone; the design Result also uses the pinned catalog's card titles
+and order. Both use a shared single-line excerpt helper and header insertion point in
+`render_fields.py`.
+
+The audit record gains an optional one-line `summary` field (at most 160 characters,
+no line breaks) on `defect` and `conflict` entries, validated by rule `summary`, along
+with an advisory `defect-without-summary` warning naming defect indices that lack a
+summary. In the audit Result block, defect highlights show `summary` unquoted when
+present and otherwise quote `evidence` (never `failure_note`), and unresolved
+requirement conflicts show each row's `summary` when present or otherwise quote the
+checklist question; detailed Defects and Requirement conflicts sections print
+`Summary:` before `Evidence:` when `summary` is present.
+
+A v1.6.1 record that uses only documented fields validates and renders after changing
+`skill.version` to `1.7.0`; without summaries the Result block quotes evidence for the
+defect highlights it shows and questions for conflicts. Adds two negative fixtures for `summary` on a sound entry and over 160
+characters on a defect, adds a summary to `audit-known-defect` and to the conflict row
+in `audit-requirement-conflict`, and regenerates all six `expected.md` files.
+
 ## skills/v1.6.1 (2026-09-27)
 
 Patch release. Pins unchanged `corpus/v1.0.0`. Source: the maintainer's validator-gap

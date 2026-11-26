@@ -4,11 +4,30 @@ Artifact: skills/fixtures/audit-known-defect/artifact
 
 Scope: Check generator/verifier independence in the inventory summary workflow.
 
+## Result
+
+Defects recorded: 1 row; high: 1; medium: 0; low: 0.
+Defects by principle: 2: 1.
+
+Highlights (severity, principle, then record order):
+
+- high; principle 2: One agent writes and reviews the summary in one context (artifact/workflow.md:3-4); artifact/generate.py:5-10 reports done with no independent evaluator.
+
+Additional defect rows: 0.
+
+Could not be judged or resolved (full details below):
+
+- Not checked: 16; principles: 1, 2, 3, 4, 5, 6, 7, 8, 9; questions: "What external observation, distinct from the generator saying done, records completion?" | "Which expected and observed values are recorded for each completion check?"; +14 more.
+- Insufficient evidence: 0; principles: none.
+- Unresolved requirement conflicts: 0; principles: none.
+- Not applicable: 1; outside scope: 1 (excluded, not unjudged).
+- Unavailable sources: 0.
+
 Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
 
 Corpus tag: `corpus/v1.0.0`
 
-Skill: verification-audit 1.6.1
+Skill: verification-audit 1.7.0
 
 Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486`
 
@@ -43,6 +62,8 @@ None.
 ### Principle 2
 
 Who evaluates the generated output, and what evidence separates that evaluator from the generator? [Principles][p2]
+
+Summary: One agent writes and reviews the summary in one context (artifact/workflow.md:3-4); artifact/generate.py:5-10 reports done with no independent evaluator.
 
 Evidence: artifact/workflow.md:3-4 names the same generating agent and context for review; artifact/generate.py:5-10 reports completion from its own text without an independent source.
 

@@ -6,7 +6,7 @@ from load_catalog import cli_main, emit, parser, read_record, resolve_output
 from pathlib import Path
 import re
 
-FIELDS = {"evidence", "reason", "statement", "note", "instantiation", "check", "self_review_points"}
+FIELDS = {"evidence", "summary", "reason", "statement", "note", "instantiation", "check", "self_review_points"}
 CITATION = re.compile(r"(?<![\w/.:~-])([\w./~@+()-]+):(\d+)(?:-(\d+))?(?![\w-])")
 REQUIREMENT = re.compile(r"\bV[1-9]\d*\b")
 

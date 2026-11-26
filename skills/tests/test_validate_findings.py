@@ -68,6 +68,7 @@ class ValidateFindingsTests(ScriptCase):
         self.rules(record, set())
         extra.update(status="sound", severity=None)
         extra.pop("related_cards")
+        extra.pop("summary", None)
         self.rules(record, {"coverage"})
 
     def test_free_conflict_fails_coverage(self):
@@ -188,9 +189,11 @@ class ValidateFindingsTests(ScriptCase):
 
     def grouped_record(self):
         record = copy.deepcopy(self.good)
+        record["checks"][2].setdefault("summary", "Generator reviews its own output without an independent evaluator.")
         for index in (3, 4):
             record["checks"][index].update(status="defect", severity="low", failure="unmapped",
-                                            failure_note="Shared missing record", evidence="Same evidence")
+                                            failure_note="Shared missing record", evidence="Same evidence",
+                                            summary="Shared missing record in artifact.")
         record["cause_groups"] = [{"cause": "Shared missing record", "checks": [3, 4]}]
         return record
 
@@ -337,3 +340,74 @@ class ValidateFindingsTests(ScriptCase):
             record = copy.deepcopy(self.good)
             record["checks"][0].update(status=status, evidence="Construct absent: Nothing recorded.")
             self.rules(record, set())
+
+    def test_summary_valid_on_defect_and_conflict(self):
+        for status, idx, extra in (
+            ("defect", 2, {}),
+            ("conflict", 0, {"evidence": '"Independent review" conflicts with "self-approval" at spec.md:2.'}),
+        ):
+            for value in ("Short one-line summary.", "a" * 160):
+                record = copy.deepcopy(self.good)
+                record["checks"][idx].update(status=status, summary=value, **extra)
+                self.rules(record, set())
+            record = copy.deepcopy(self.good)
+            record["checks"][idx].update(status=status, **extra)
+            record["checks"][idx].pop("summary", None)
+            self.rules(record, set())
+
+    def test_summary_rejected_on_other_statuses(self):
+        for status in ("sound", "not-applicable", "not-checked", "insufficient-evidence", "out-of-scope"):
+            for value in ("Valid text.", None):
+                record = copy.deepcopy(self.good)
+                idx = -1 if status == "out-of-scope" else 0
+                record["checks"][idx].update(status=status, evidence="Construct absent: Reason.", summary=value)
+                errors = self.v.validate(record)
+                self.assertEqual([e["rule"] for e in errors], ["summary"])
+                self.assertEqual(errors[0]["check"], len(record["checks"]) - 1 if idx == -1 else idx)
+
+    def test_summary_constraints(self):
+        cases = [
+            (None, "string"),
+            (123, "string"),
+            ([], "string"),
+            ("", "empty"),
+            ("   \t  ", "empty"),
+            ("line one\nline two", "line"),
+            ("line one\rline two", "line"),
+            ("line one\r\nline two", "line"),
+            ("trailing\n", "line"),
+            ("a" * 161, "160"),
+        ]
+        for status, idx, extra in (
+            ("defect", 2, {}),
+            ("conflict", 0, {"evidence": '"Independent review" conflicts with "self-approval" at spec.md:2.'}),
+        ):
+            for value, hint in cases:
+                with self.subTest(status=status, value=value):
+                    record = copy.deepcopy(self.good)
+                    record["checks"][idx].update(status=status, summary=value, **extra)
+                    errors = self.v.validate(record)
+                    self.assertEqual([e["rule"] for e in errors], ["summary"])
+                    self.assertEqual(errors[0]["check"], idx)
+                    self.assertIn(hint, errors[0]["message"].lower())
+
+    def test_defect_without_summary_warning(self):
+        record = copy.deepcopy(self.good)
+        record["checks"][2].pop("summary", None)
+        record["checks"][3].update(status="defect", severity="low", failure="unmapped",
+                                    failure_note="Note", evidence="Distinct evidence")
+        record["checks"][3].pop("summary", None)
+        # Conflict without summary must not warn.
+        record["checks"][0].update(status="conflict", evidence='"A" conflicts with "B" at spec.md:2.')
+        record["checks"][0].pop("summary", None)
+        result = self.call("audit", "validate_findings.py", record)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads(result.stdout)
+        summary_warnings = [w for w in report["warnings"] if w["rule"] == "defect-without-summary"]
+        self.assertEqual(len(summary_warnings), 1)
+        self.assertEqual(summary_warnings[0]["checks"], [2, 3])
+        self.assertIn("quotes its evidence", summary_warnings[0]["message"].lower())
+        # Adding summaries to all defects removes the warning even when conflict has none.
+        record["checks"][2]["summary"] = "Self-review defect in workflow.md:3-4."
+        record["checks"][3]["summary"] = "Missing boundary record."
+        self.assertEqual([w for w in self.v.warnings(record) if w["rule"] == "defect-without-summary"], [])

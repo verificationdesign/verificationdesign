@@ -1,11 +1,32 @@
 # Output format
 
-Header: artifact, scope, corpus revision and tag, then the skill name and version, its
-pinned hashes, the generator and verifier model families, then optional Artifact
-identity with revision, file count and files. Design and Verification requirements lead;
-Assumptions, optional Measurements and Summary follow.
+The title, artifact and scope are followed by `## Result`. Provenance follows Result
+and includes the corpus revision and tag, skill name and version, pinned hashes,
+generator and verifier model families, and optional artifact identity with its revision,
+file count and files.
 
-Section order:
+## Result
+
+The renderer builds Result from the validated record and pinned catalog titles. It
+opens with a one-line excerpt of `plan.design`, the requirement count, and the apply,
+reject and undecided pattern counts. It shows up to three requirement statements in
+ID order and links to Verification requirements if more remain. The design excerpt,
+each requirement statement and the illustrated unknown condition are bounded to 200
+characters each. Excerpts collapse every run of whitespace to one space and strip ends;
+if longer than the limit, they take the first `limit - 3` characters, cut at the last
+space within that prefix when one exists (stripping trailing whitespace) or hard-cut
+when none exists, and append ASCII `...`.
+
+Open decisions and evidence limits shows counts for undecided patterns, unknown
+verdicts and unavailable sources when present. Alongside the unknown verdict count,
+it reports how many applied patterns have unknown conditions. One condition illustrates
+the uncertainty, selected from undecided, applied and rejected patterns in that order.
+Within a decision, catalog order governs, with `use_when` before `do_not_use_when`
+on each card. If the selected judgment has a resolution, Result shows its date and
+links to Not verified. When all three counts are zero, Result states that no open
+decisions or evidence limits were recorded.
+
+## Detailed sections
 
 1. Design
 2. Verification requirements

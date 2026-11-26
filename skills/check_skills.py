@@ -172,7 +172,7 @@ def fixture_checks(report):
                     negative_errors.append(f"{bad.name}: exit={result.returncode}, rules={rules}, expected={expected}")
     report.check("fixture validators", positive, 6, errors)
     report.check("fixture renders", rendered, 6, render_errors)
-    report.check("negative fixtures", negative, 32, negative_errors)
+    report.check("negative fixtures", negative, 34, negative_errors)
 
 
 def helper_checks(report):

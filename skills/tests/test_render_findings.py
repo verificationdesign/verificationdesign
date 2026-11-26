@@ -137,7 +137,7 @@ class RenderFindingsTests(ScriptCase):
         text = self.output.read_text()
         self.assertIn("No routed card: outside the six mapped failures; see the failure note above.", text)
         headings = [line for line in text.splitlines() if line.startswith("## ")]
-        self.assertEqual(headings, ["## Assumptions", "## Summary", "## Defects", "## Requirement conflicts", "## Checked and sound", "## Not applicable", "## Not checked", "## Insufficient evidence", "## Observed outside scope", "## Sources"])
+        self.assertEqual(headings, ["## Result", "## Assumptions", "## Summary", "## Defects", "## Requirement conflicts", "## Checked and sound", "## Not applicable", "## Not checked", "## Insufficient evidence", "## Observed outside scope", "## Sources"])
 
     def test_ff_9_judged_candidates(self):
         record = json.loads((ROOT / "skills/fixtures/audit-known-defect/record.json").read_text())

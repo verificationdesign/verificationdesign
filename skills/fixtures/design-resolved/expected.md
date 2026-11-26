@@ -4,11 +4,28 @@ Artifact: skills/fixtures/design-resolved/artifact
 
 Scope: Verify the design-resolved pure square function against its exact integer specification, preserving the spec-stage judgment beside later build evidence.
 
+## Result
+
+Design: An agent generates a pure Python function returning the square of an integer in one step. A local assertion harness compares square(7) with 49 and square(-3) with 9 on every regression run; its...
+
+Requirements: 2. Patterns: 1 apply, 15 reject, 1 undecided.
+
+- V1: The returned integer equals the expected integer on every regression run.
+- V2: The extractor, once written, is exercised by the same check.
+
+**Open decisions and evidence limits**
+
+- Undecided patterns: 1.
+- Unknown verdicts: 1 (0 applied patterns with unknown conditions).
+- First unknown condition (Executable Analog, undecided, do_not_use_when): the extractor would be more brittle than the LLM judgment it replaces
+- Resolution recorded 2026-09-10. See [Not verified](#not-verified).
+- Unavailable sources: 1. See [Unavailable sources](#unavailable-sources).
+
 Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
 
 Corpus tag: `corpus/v1.0.0`
 
-Skill: verification-design 1.6.1
+Skill: verification-design 1.7.0
 
 Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`
 

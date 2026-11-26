@@ -4,11 +4,28 @@ Artifact: skills/fixtures/audit-missing-evidence/artifact
 
 Scope: Audit the deployed nightly inventory summarizer and its verification behavior.
 
+## Result
+
+Defects recorded: 0 rows; high: 0; medium: 0; low: 0.
+Defects by principle: none.
+
+Highlights: none.
+
+Additional defect rows: 0.
+
+Could not be judged or resolved (full details below):
+
+- Not checked: 0; principles: none.
+- Insufficient evidence: 18; principles: 1, 2, 3, 4, 5, 6, 7, 8, 9; questions: "What external observation, distinct from the generator saying done, records completion?" | "Which expected and observed values are recorded for each completion check?"; +16 more.
+- Unresolved requirement conflicts: 0; principles: none.
+- Not applicable: 0; outside scope: 0 (excluded, not unjudged).
+- Unavailable sources: 0.
+
 Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
 
 Corpus tag: `corpus/v1.0.0`
 
-Skill: verification-audit 1.6.1
+Skill: verification-audit 1.7.0
 
 Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486`
 

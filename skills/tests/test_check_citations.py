@@ -23,6 +23,11 @@ class CitationTests(ScriptCase):
                 self.assertEqual(report["citations"], [])
                 self.assertEqual(report["resolved"], [{"citation": "sample.txt:1", "root": str(self.root)}])
 
+    def test_audit_summary_is_scanned(self):
+        report = self.report({"checks": [{"summary": "missing.txt:1 lacks a writer", "evidence": "sample.txt:1"}]})
+        self.assertEqual((report["counts"]["found"], report["counts"]["missing"]), (1, 1))
+        self.assertEqual(report["citations"][0]["entry"], "$.checks[0].summary")
+
     def test_cc_2_dot_or_slash_syntax(self):
         (self.root / "folder").mkdir()
         (self.root / "folder/file").write_text("one\ntwo\n")

@@ -1,4 +1,5 @@
 """Inventory-mapped design script contract tests."""
+from collections import Counter
 import copy
 import itertools
 import json
@@ -14,6 +15,121 @@ validate = validator.validate
 decision = validator.decision
 renderer = module("render_plan", "design")
 loader = module("load_catalog", "design")
+
+
+class ResultTests(unittest.TestCase):
+    def setUp(self):
+        self.catalog, self.meta = loader.load_catalog()
+
+    def result(self, record):
+        self.assertEqual(validate(record, self.catalog, self.meta), [])
+        text = renderer.render(record, self.catalog, self.meta)
+        heading = f'Scope: {record["scope"]}\n\n## Result\n\n'
+        self.assertIn(heading, text)
+        start, provenance, _ = text.split(heading, 1)[1].partition("\nCorpus revision: ")
+        self.assertTrue(provenance)
+        self.assertLessEqual(len(text[:text.index("\nCorpus revision: ")].splitlines()), 30)
+        return start
+
+    def test_result_highlights_first_three_requirements_on_single_bounded_lines(self):
+        record = fixture("design")
+        plan = record["plan"]
+        plan["design"] = "Check\n\t" + "the generated result " * 20
+        plan["requirements"][0]["statement"] = "x" * 240
+        plan["requirements"][1]["statement"] = "Capture\n\tthe outcome."
+        plan["requirements"].extend(
+            {"id": f"V{i}", "statement": f"Requirement {i}.", "check": "Inspect the result.", "patterns": []}
+            for i in range(3, 12)
+        )
+        result = self.result(record)
+        design = result.splitlines()[0].removeprefix("Design: ")
+        self.assertTrue(design.startswith("Check the generated result "))
+        self.assertTrue(design.endswith("..."))
+        self.assertLessEqual(len(design), 200)
+        self.assertIn("Requirements: 11. Patterns: 2 apply, 15 reject, 0 undecided.", result)
+        self.assertEqual([line for line in result.splitlines() if line.startswith("- V")], [
+            "- V1: " + "x" * 197 + "...",
+            "- V2: Capture the outcome.",
+            "- V3: Requirement 3.",
+        ])
+        self.assertIn("8 more requirements in [Verification requirements](#verification-requirements).", result)
+        # Boundary test distinguishing prefix[:limit - 3] from prefix[:limit - 2].
+        plan["design"] = "aa " + "b" * 194 + " cccc"
+        self.assertEqual(self.result(record).splitlines()[0], "Design: aa...")
+
+    def test_result_bullets_are_single_physical_lines(self):
+        clean = json.loads((ROOT / "skills/fixtures/design-resolved/record.json").read_text())
+        baseline_lines = renderer.render(clean, self.catalog, self.meta).split("## Result\n\n", 1)[1].split("\nCorpus revision:", 1)[0].splitlines()
+        dirty = copy.deepcopy(clean)
+        dirty["plan"]["design"] = "Design\n\tline two\r\nline three."
+        dirty["plan"]["requirements"][0]["statement"] = "Req one\n\tpart two\r\npart three."
+        dirty["plan"]["requirements"][1]["statement"] = "Req two\n\tpart two."
+        self.assertEqual(validate(dirty, self.catalog, self.meta), [])
+        undecided = next(card for card in dirty["cards"] if card["decision"] == "undecided")
+        unknown = next(c for c in undecided["do_not_use_when"] if c["verdict"] == "unknown")
+        unknown["condition"] = "the extractor\n\twould be more brittle\r\nthan the LLM"
+        dirty_result = renderer.render(dirty, self.catalog, self.meta).split("## Result\n\n", 1)[1].split("\nCorpus revision:", 1)[0]
+        self.assertEqual(len(dirty_result.splitlines()), len(baseline_lines))
+        self.assertIn("First unknown condition (Executable Analog, undecided, do_not_use_when): the extractor would be more brittle than the LLM", dirty_result)
+
+    def test_result_reports_unavailable_sources_and_empty_state(self):
+        record = fixture("design")
+        result = self.result(record)
+        self.assertIn("**Open decisions and evidence limits**", result)
+        self.assertIn("Unavailable sources: 1. See [Unavailable sources](#unavailable-sources).", result)
+        self.assertNotIn("more requirement", result)
+        self.assertNotIn("Unknown verdicts", result)
+        record["unavailable_sources"] = []
+        self.assertIn("No open decisions or evidence limits recorded.", self.result(record))
+
+    def test_result_prefers_undecided_conditions_and_surfaces_resolution_date(self):
+        record = json.loads((ROOT / "skills/fixtures/design-resolved/record.json").read_text())
+        undecided = next(card for card in record["cards"] if card["decision"] == "undecided")
+        applied = next(card for card in record["cards"] if card["decision"] == "apply")
+        undecided["use_when"][0]["verdict"] = "unknown"
+        applied["use_when"][0]["verdict"] = "unknown"
+        result = self.result(record)
+        self.assertIn("Undecided patterns: 1.", result)
+        self.assertIn("Unknown verdicts: 3 (1 applied pattern with unknown conditions).", result)
+        self.assertIn("First unknown condition (Executable Analog, undecided, use_when): "
+                      + undecided["use_when"][0]["condition"], result)
+        self.assertIn("Resolution recorded 2026-09-10. See [Not verified](#not-verified).", result)
+
+    def test_result_prefers_applied_over_rejected_and_uses_catalog_order(self):
+        record = fixture("design")
+        rejected = next(card for card in record["cards"] if card["decision"] == "reject")
+        rejected["do_not_use_when"][0]["verdict"] = "unknown"
+        self.assertIn("First unknown condition (Constitution, reject, do_not_use_when): "
+                      + rejected["do_not_use_when"][0]["condition"], self.result(record))
+        applied = [card for card in record["cards"] if card["decision"] == "apply"]
+        for card in applied:
+            card["use_when"][0]["verdict"] = "unknown"
+        record["cards"].reverse()
+        result = self.result(record)
+        self.assertIn("Unknown verdicts: 3 (2 applied patterns with unknown conditions).", result)
+        self.assertIn("First unknown condition (Executable Analog, apply, use_when): "
+                      + applied[0]["use_when"][0]["condition"], result)
+
+    def test_v161_expected_lines_preserved_as_multiset(self):
+        for name in ("design-sound", "design-applicability-violation", "design-resolved"):
+            rel = f"skills/fixtures/{name}/expected.md"
+            try:
+                proc = subprocess.run(["git", "show", f"skills/v1.6.1:{rel}"], cwd=ROOT, capture_output=True, text=True)
+            except OSError:
+                self.skipTest("git is unavailable")
+            if proc.returncode != 0:
+                self.skipTest(f"git show skills/v1.6.1:{rel} unavailable")
+            head_lines = Counter(
+                line for line in proc.stdout.splitlines()
+                if not line.startswith("Skill: verification-design ")
+            )
+            current_lines = Counter(
+                line for line in (ROOT / rel).read_text(encoding="utf-8").splitlines()
+                if not line.startswith("Skill: verification-design ")
+            )
+            missing = head_lines - current_lines
+            with self.subTest(fixture=name):
+                self.assertEqual(missing, Counter())
 
 
 class PlanTests(unittest.TestCase):
@@ -32,7 +148,7 @@ class PlanTests(unittest.TestCase):
             text = render(self.record, catalog, meta)
             self.assertEqual(self.record, before)
             self.assertEqual([line for line in text.splitlines() if line.startswith("## ")], [
-                "## Design", "## Verification requirements", "## Assumptions", "## Measurements",
+                "## Result", "## Design", "## Verification requirements", "## Assumptions", "## Measurements",
                 "## Summary", "## Workflow characterization", "## Patterns applied",
                 "## Patterns rejected", "## Not verified", "## Sources"])
             self.assertIn("Source: artifact/workflow.md", text)

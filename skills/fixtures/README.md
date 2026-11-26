@@ -12,7 +12,7 @@ They do not establish the truth of agent judgments or replace blind host tests.
 
 Each directory contains a small raw artifact, a filled record and expected markdown.
 Negative records have a sibling expected JSON file with `exit_code` and exact `rules`.
-The checker validates all six positive records, compares all rendered bytes (routed and unrouted) and checks all thirty-two negatives.
+The checker validates all six positive records, compares all rendered bytes (routed and unrouted) and checks all thirty-four negatives.
 
 Version 1.1.0 also covers assumptions, priority, measurements, unavailable sources,
 instantiation, six audit statuses and unfilled scaffold rejection. Individual READMEs

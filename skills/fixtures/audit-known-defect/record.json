@@ -2,7 +2,7 @@
   "corpus_revision": "f8c268f12b40eebe5dbe017bb5ea949c88519197",
   "skill": {
     "name": "verification-audit",
-    "version": "1.6.1",
+    "version": "1.7.0",
     "catalog_sha256": "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea",
     "principles_sha256": "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a",
     "checklist_sha256": "9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486"
@@ -36,6 +36,7 @@
       "principle": 2,
       "question": "Who evaluates the generated output, and what evidence separates that evaluator from the generator? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#2-independence-between-generation-and-verification)",
       "status": "defect",
+      "summary": "One agent writes and reviews the summary in one context (artifact/workflow.md:3-4); artifact/generate.py:5-10 reports done with no independent evaluator.",
       "evidence": "artifact/workflow.md:3-4 names the same generating agent and context for review; artifact/generate.py:5-10 reports completion from its own text without an independent source.",
       "failure": "The agent reviews itself and misses obvious problems.",
       "failure_note": "The same self-review cause can affect multiple findings; this fixture records one defect.",
