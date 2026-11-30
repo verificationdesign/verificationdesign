@@ -8,7 +8,7 @@ Scope: Verify the pure square function against its exact integer specification.
 
 Design: An agent generates a pure Python function returning the square of an integer in one step. A local assertion harness compares square(7) with 49 and square(-3) with 9 on every regression run; its...
 
-Requirements: 2. Patterns: 2 apply, 15 reject, 0 undecided.
+Requirements: 2. Patterns: 2 apply, 18 reject, 0 undecided.
 
 - V1: The returned integer equals the expected integer on every regression run.
 - V2: The check exits non-zero on any mismatch and the run log records it.
@@ -17,13 +17,13 @@ Requirements: 2. Patterns: 2 apply, 15 reject, 0 undecided.
 
 - Unavailable sources: 1. See [Unavailable sources](#unavailable-sources).
 
-Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
+Corpus revision: `0f20ac0e63273bbbc876ca6b733fc4e16347428c`
 
-Corpus tag: `corpus/v1.0.0`
+Corpus tag: `corpus/v1.1.0`
 
 Skill: verification-design 1.7.0
 
-Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`
+Skill pins: catalog `72479ef1ba6f754cfdc6e81cfe3c5f77955b43e9208dca28648ba0eaa5fb75f7`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`
 
 Generator model: unknown
 
@@ -63,7 +63,7 @@ python3 artifact/check.py
 
 ## Summary
 
-Apply: 2; reject: 15; undecided: 0; unknown verdicts: 0.
+Apply: 2; reject: 18; undecided: 0; unknown verdicts: 0.
 
 Applied cards with unknown conditions: 0.
 
@@ -191,6 +191,14 @@ Generation is one-shot and the check has no agent decisions, retries or pause/re
 - do_not_use_when: the workflow is a single-shot model call with no loop (holds). Evidence: artifact/workflow.md:3-16: Generation is one-shot and the check has no agent decisions, retries or pause/resume path.
 - do_not_use_when: the process is a deterministic transformation pipeline with no agent decisions (holds). Evidence: artifact/workflow.md:3-16: Generation is one-shot and the check has no agent decisions, retries or pause/resume path.
 
+### Evidence Manifest
+
+[Evidence Manifest][evidence-manifest] ([pinned source][evidence-manifest-src])
+
+The equality assertions consume the authoritative function return directly.
+
+- do_not_use_when: the checker reads required values directly from the authoritative store and has no separate rendered copy to compare (holds). Evidence: artifact/workflow.md:5-8 and artifact/check.py:1-6: The function return is authoritative for the criterion and the assertion consumes it directly.
+
 ### State Baseline
 
 [State Baseline][state-baseline] ([pinned source][state-baseline-src])
@@ -232,6 +240,14 @@ Verification is executable and low stakes; no model judge or calibration set exi
 The generated function has a directly executable correctness check; no model approval is needed.
 
 - do_not_use_when: a named Comparator or Executable Analog can decide the check directly (holds). Evidence: artifact/workflow.md:3-16: The generated function has a directly executable correctness check; no model approval is needed.
+
+### Fault Seed
+
+[Fault Seed][fault-seed] ([pinned source][fault-seed-src])
+
+The local regression has exact expected values and no release obligation.
+
+- use_when: a release decision depends on a named obligation, the gate can be replayed, and plausible wrong candidates can be labelled independently (does-not-hold). Evidence: artifact/workflow.md:13-14: Failure stops a local exercise with no release or promotion decision. The exact checks can be replayed and wrong results identified independently.
 
 ### Cross-Family
 
@@ -285,6 +301,14 @@ No model-produced tool arguments cross a boundary; the function is called intern
 
 - do_not_use_when: the call is fully internal and no model output crosses the boundary. (holds). Evidence: artifact/workflow.md:3-16: No model-produced tool arguments cross a boundary; the function is called internally.
 
+### Effect Witness
+
+[Effect Witness][effect-witness] ([pinned source][effect-witness-src])
+
+The scope ends at a pure function return and contains no decision-driven effect.
+
+- use_when: the workflow promises that a decision changes what it commits and the same decision pair can be exercised safely from equivalent initial state (does-not-hold). Evidence: artifact/workflow.md:10-14: The workflow ends at a private function result and describes no approval decision or committed effect.
+
 ## Not verified
 
 None in the judgment record.
@@ -294,50 +318,56 @@ None in the judgment record.
 ```json
 {
   "unavailable": true,
-  "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md",
+  "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md",
   "reason": "offline"
 }
 ```
 
 ## Sources
 
-Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`.
+Corpus revision: `0f20ac0e63273bbbc876ca6b733fc4e16347428c`.
 
 Principles: [verificationdesign.com][principles] ([pinned source][principles-src]).
 
 [principles]: https://verificationdesign.com/principles/
-[principles-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md
+[principles-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md
 [comparator]: https://verificationdesign.com/patterns/verification/comparator/
-[comparator-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/comparator.md
+[comparator-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/comparator.md
 [executable-analog]: https://verificationdesign.com/patterns/verification/executable-analog/
-[executable-analog-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/executable-analog.md
+[executable-analog-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/executable-analog.md
 [constitution]: https://verificationdesign.com/patterns/context-and-state/constitution/
-[constitution-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/constitution.md
+[constitution-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/constitution.md
 [guardrail-decorator]: https://verificationdesign.com/patterns/context-and-state/guardrail-decorator/
-[guardrail-decorator-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/guardrail-decorator.md
+[guardrail-decorator-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/guardrail-decorator.md
 [causal-tag]: https://verificationdesign.com/patterns/context-and-state/causal-tag/
-[causal-tag-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/causal-tag.md
+[causal-tag-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/causal-tag.md
 [trajectory-cursor]: https://verificationdesign.com/patterns/context-and-state/trajectory-cursor/
-[trajectory-cursor-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/trajectory-cursor.md
+[trajectory-cursor-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/trajectory-cursor.md
+[evidence-manifest]: https://verificationdesign.com/patterns/context-and-state/evidence-manifest/
+[evidence-manifest-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/evidence-manifest.md
 [state-baseline]: https://verificationdesign.com/patterns/context-and-state/state-baseline/
-[state-baseline-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/state-baseline.md
+[state-baseline-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/state-baseline.md
 [blind-oracle]: https://verificationdesign.com/patterns/verification/blind-oracle/
-[blind-oracle-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/blind-oracle.md
+[blind-oracle-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/blind-oracle.md
 [delta]: https://verificationdesign.com/patterns/verification/delta/
-[delta-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/delta.md
+[delta-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/delta.md
 [judge-harness]: https://verificationdesign.com/patterns/verification/judge-harness/
-[judge-harness-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/judge-harness.md
+[judge-harness-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/judge-harness.md
 [admissibility-gate]: https://verificationdesign.com/patterns/verification/admissibility-gate/
-[admissibility-gate-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/admissibility-gate.md
+[admissibility-gate-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/admissibility-gate.md
+[fault-seed]: https://verificationdesign.com/patterns/verification/fault-seed/
+[fault-seed-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/fault-seed.md
 [cross-family]: https://verificationdesign.com/patterns/orchestration/cross-family/
-[cross-family-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/cross-family.md
+[cross-family-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/cross-family.md
 [adversary]: https://verificationdesign.com/patterns/orchestration/adversary/
-[adversary-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/adversary.md
+[adversary-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/adversary.md
 [debate]: https://verificationdesign.com/patterns/orchestration/debate/
-[debate-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/debate.md
+[debate-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/debate.md
 [escalation-chain]: https://verificationdesign.com/patterns/orchestration/escalation-chain/
-[escalation-chain-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/escalation-chain.md
+[escalation-chain-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/escalation-chain.md
 [backpressure]: https://verificationdesign.com/patterns/orchestration/backpressure/
-[backpressure-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/backpressure.md
+[backpressure-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/backpressure.md
 [tool-adapter]: https://verificationdesign.com/patterns/orchestration/tool-adapter/
-[tool-adapter-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/tool-adapter.md
+[tool-adapter-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/tool-adapter.md
+[effect-witness]: https://verificationdesign.com/patterns/orchestration/effect-witness/
+[effect-witness-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/effect-witness.md

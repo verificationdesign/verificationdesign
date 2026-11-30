@@ -381,7 +381,7 @@ class JudgmentContractTests(ScriptCase):
         record = json.loads((ROOT / 'skills/fixtures/design-resolved/record.json').read_text())
         result = self.call('design', 'validate_judgments.py', record)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(json.loads(result.stdout), {'valid': True, 'cards': 17, 'apply': 1, 'reject': 15, 'undecided': 1, 'unknown': 1})
+        self.assertEqual(json.loads(result.stdout), {'valid': True, 'cards': 20, 'apply': 1, 'reject': 18, 'undecided': 1, 'unknown': 1})
         self.assertEqual(result.stderr, '')
 
 

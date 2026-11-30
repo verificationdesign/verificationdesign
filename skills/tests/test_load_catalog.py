@@ -435,7 +435,7 @@ class SnapshotTests(unittest.TestCase):
             skill.write_text(skill.read_text().replace(self.meta["catalog-sha256"], hashlib.sha256(raw).hexdigest()))
 
     def test_lc_12_snapshot_loads(self):
-        self.assertEqual(len(self.catalog["cards"]), 17)
+        self.assertEqual(len(self.catalog["cards"]), 20)
         self.assertEqual(self.catalog["revision"], self.meta["corpus-revision"])
 
     def test_lc_8_snapshot_wrong_revision(self):

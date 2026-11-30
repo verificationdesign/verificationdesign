@@ -18,8 +18,8 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
 NAMES = ("verification-design", "verification-audit")
-CARD_COUNT = 17
-CONDITION_COUNT = 156
+CARD_COUNT = 20
+CONDITION_COUNT = 165
 CHECKLIST_COUNT = 18
 
 

@@ -138,7 +138,7 @@ class RetrievalTests(unittest.TestCase):
     def test_offline_mode(self):
         self.unavailable(self.entry, "offline", offline=True)
         self.assertEqual(self.server.requests, [])
-        self.assertEqual(len(loader.load_catalog()[0]["cards"]), 17)
+        self.assertEqual(len(loader.load_catalog()[0]["cards"]), 20)
 
     def test_principles_accept(self):
         meta = dict(self.meta, **{"principles-sha256": hashlib.sha256(loader.normalize_body(self.body)).hexdigest()})

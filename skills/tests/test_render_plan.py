@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from support import ROOT, DESIGN, ScriptCase, fixture, module
+from support import ROOT, DESIGN, ScriptCase, fixture, module, release_file
 validator = module("validate_judgments", "design")
 validate = validator.validate
 decision = validator.decision
@@ -46,7 +46,7 @@ class ResultTests(unittest.TestCase):
         self.assertTrue(design.startswith("Check the generated result "))
         self.assertTrue(design.endswith("..."))
         self.assertLessEqual(len(design), 200)
-        self.assertIn("Requirements: 11. Patterns: 2 apply, 15 reject, 0 undecided.", result)
+        self.assertIn("Requirements: 11. Patterns: 2 apply, 18 reject, 0 undecided.", result)
         self.assertEqual([line for line in result.splitlines() if line.startswith("- V")], [
             "- V1: " + "x" * 197 + "...",
             "- V2: Capture the outcome.",
@@ -84,7 +84,11 @@ class ResultTests(unittest.TestCase):
 
     def test_result_prefers_undecided_conditions_and_surfaces_resolution_date(self):
         record = json.loads((ROOT / "skills/fixtures/design-resolved/record.json").read_text())
-        undecided = next(card for card in record["cards"] if card["decision"] == "undecided")
+        baseline = self.result(record)
+        self.assertIn("Requirements: 2. Patterns: 1 apply, 18 reject, 1 undecided.", baseline)
+        self.assertIn("Unknown verdicts: 1 (0 applied patterns with unknown conditions).", baseline)
+        self.assertIn("Resolution recorded 2026-09-10. See [Not verified](#not-verified).", baseline)
+        undecided = next(card for card in record["cards"] if "resolution" in card)
         applied = next(card for card in record["cards"] if card["decision"] == "apply")
         undecided["use_when"][0]["verdict"] = "unknown"
         applied["use_when"][0]["verdict"] = "unknown"
@@ -111,20 +115,22 @@ class ResultTests(unittest.TestCase):
                       + applied[0]["use_when"][0]["condition"], result)
 
     def test_v161_expected_lines_preserved_as_multiset(self):
+        tag = "skills/v1.6.1"
+        package = "skills/verification-design"
+        catalog = json.loads(release_file(self, tag, f"{package}/assets/catalog.json"))
+        frontmatter = loader.parse_frontmatter(release_file(self, tag, f"{package}/SKILL.md"))
+        meta = dict(frontmatter["metadata"], name=frontmatter["name"])
         for name in ("design-sound", "design-applicability-violation", "design-resolved"):
-            rel = f"skills/fixtures/{name}/expected.md"
-            try:
-                proc = subprocess.run(["git", "show", f"skills/v1.6.1:{rel}"], cwd=ROOT, capture_output=True, text=True)
-            except OSError:
-                self.skipTest("git is unavailable")
-            if proc.returncode != 0:
-                self.skipTest(f"git show skills/v1.6.1:{rel} unavailable")
+            folder = f"skills/fixtures/{name}"
+            baseline = release_file(self, tag, f"{folder}/expected.md")
+            record = json.loads(release_file(self, tag, f"{folder}/record.json"))
+            rendered = renderer.render(record, catalog, meta)
             head_lines = Counter(
-                line for line in proc.stdout.splitlines()
+                line for line in baseline.splitlines()
                 if not line.startswith("Skill: verification-design ")
             )
             current_lines = Counter(
-                line for line in (ROOT / rel).read_text(encoding="utf-8").splitlines()
+                line for line in rendered.splitlines()
                 if not line.startswith("Skill: verification-design ")
             )
             missing = head_lines - current_lines
@@ -295,7 +301,7 @@ class RenderContractTests(ScriptCase):
     def test_rp_3_operator_unknowns(self):
         self.value = json.loads((ROOT / 'skills/fixtures/design-resolved/record.json').read_text())
         summary = self.section('Summary')
-        self.assertIn('Apply: 1; reject: 15; undecided: 1; unknown verdicts: 1.', summary)
+        self.assertIn('Apply: 1; reject: 18; undecided: 1; unknown verdicts: 1.', summary)
         self.assertIn('Requirements: 2', summary)
         self.assertIn('Operator decisions:', summary)
         for card in self.value['cards']:

@@ -11,7 +11,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/context-and-state/constitution/",
       "id": "context-and-state/constitution",
-      "intent": "Represent the system’s verification criteria as explicit, versioned, machine-readable data, rather than as scattered prompt prose.",
+      "intent": "Represent the system’s verification criteria as explicit, versioned, machine-readable data. Keep those criteria out of scattered prompt prose.",
       "markdown_url": "https://verificationdesign.com/patterns/context-and-state/constitution.md",
       "observable_signal": [
         "criterion id and constitution version",
@@ -32,8 +32,8 @@
         "context-and-state/causal-tag",
         "verification/admissibility-gate"
       ],
-      "source_sha256": "a4bef9d323334867233f1ff38e37fed96c25d94beb9fe4640ef937267090ff4b",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/constitution.md",
+      "source_sha256": "14eec275245314f18e04d033a2b6e6f1d59d34c3fc6ada143a2a303f033d28b5",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/constitution.md",
       "title": "Constitution",
       "use_when": [
         "multiple agents or tools evaluate the same artifact",
@@ -56,7 +56,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/context-and-state/guardrail-decorator/",
       "id": "context-and-state/guardrail-decorator",
-      "intent": "Wrap a model call, tool call, or other model-output boundary in a policy decorator that can deny, replace, sanitize, or convert errors, so policy lives in code at the boundary the model crosses instead of in prompt prose the model is asked to obey.",
+      "intent": "Wrap a model call, tool call, or other model-output boundary in a decorator that enforces policy. Let the decorator deny, replace, sanitize, or convert errors so policy lives in code at the boundary the model crosses instead of in prompt prose the model is asked to obey.",
       "markdown_url": "https://verificationdesign.com/patterns/context-and-state/guardrail-decorator.md",
       "observable_signal": [
         "call site, such as model identity, tool name, or retriever name",
@@ -75,10 +75,11 @@
         "orchestration/tool-adapter",
         "context-and-state/causal-tag",
         "context-and-state/trajectory-cursor",
-        "verification/admissibility-gate"
+        "verification/admissibility-gate",
+        "orchestration/effect-witness"
       ],
-      "source_sha256": "d785a08b3bc82ea08ee16db6fa78bc784ff6359e290e89d25e1ee2848a81d4a9",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/guardrail-decorator.md",
+      "source_sha256": "9562ba2ef26a624faddddb3001254b5c949cb0e10f981fbb826e2d0540a43394",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/guardrail-decorator.md",
       "title": "Guardrail Decorator",
       "use_when": [
         "the framework supports lifecycle hooks at model, tool, retriever, or output boundaries",
@@ -100,7 +101,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/context-and-state/causal-tag/",
       "id": "context-and-state/causal-tag",
-      "intent": "Stamp emitted events with stable joinable identifiers and parent links, then join destination observations to recorded actions; causal attribution depends on trustworthy tag generation and propagation.",
+      "intent": "Stamp emitted events with stable joinable identifiers and parent links for tracing actions across boundaries. Join destination observations to recorded actions. Causal attribution depends on trustworthy tag generation and propagation.",
       "markdown_url": "https://verificationdesign.com/patterns/context-and-state/causal-tag.md",
       "observable_signal": [
         "run or invocation ID",
@@ -117,10 +118,11 @@
         "context-and-state/state-baseline",
         "context-and-state/trajectory-cursor",
         "context-and-state/guardrail-decorator",
-        "verification/executable-analog"
+        "verification/executable-analog",
+        "context-and-state/evidence-manifest"
       ],
-      "source_sha256": "7440289e0c71b23ae9d25f5641ba0b2d7063c48f55aa5fa28ba48f21e99bb010",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/causal-tag.md",
+      "source_sha256": "d0e581e32bdae9b287764d515ce9101a9d0fab92528a2cb4b92248ba1af654d2",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/causal-tag.md",
       "title": "Causal Tag",
       "use_when": [
         "the agent emits events into shared logs, traces, message buses, APIs, or side-effect targets",
@@ -142,7 +144,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/context-and-state/trajectory-cursor/",
       "id": "context-and-state/trajectory-cursor",
-      "intent": "Maintain an explicit, structured record of where the agent is in its multi-step process and what happened at each boundary, so the verifier and the next turn can read the trajectory instead of inferring it from chat history or model recall.",
+      "intent": "Record the agent's position in a multi-step process and what happened at each of its boundaries. Keep the record explicit and structured so the verifier and the next turn can read the trajectory instead of inferring it from chat history or model recall.",
       "markdown_url": "https://verificationdesign.com/patterns/context-and-state/trajectory-cursor.md",
       "observable_signal": [
         "cursor: the last cursor position",
@@ -158,10 +160,11 @@
         "verification/delta",
         "context-and-state/causal-tag",
         "verification/executable-analog",
-        "context-and-state/constitution"
+        "context-and-state/constitution",
+        "context-and-state/evidence-manifest"
       ],
-      "source_sha256": "df57518b4ebd671b8261a1c2183589b7bf513ec6eb2825488a22b328ca99ee4a",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/trajectory-cursor.md",
+      "source_sha256": "5e34754935f2d77e43e002b82bbeef5f2606255b3516bc5722ae614a55f4df6e",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/trajectory-cursor.md",
       "title": "Trajectory Cursor",
       "use_when": [
         "an agent runs more than two tool calls per task",
@@ -169,6 +172,40 @@
         "verification needs to prove which steps executed, not which the agent narrated",
         "a loop can stall, repeat, or skip required actions",
         "pause, replay, or human-in-the-loop resume matters."
+      ]
+    },
+    {
+      "category": "context-and-state",
+      "determinism_move": "The nearest listed variance source is `tool_boundary_ambiguity`. The manifest defines which fields must cross the handoff. That source concerns the shape of what crosses a boundary. The manifest goes further: a packet can have the right shape and still carry the wrong values, so compare each required field with the source before the judge interprets the evidence.",
+      "do_not_use_when": [
+        "the checker reads required values directly from the authoritative store and has no separate rendered copy to compare"
+      ],
+      "evidence_count": 5,
+      "html_url": "https://verificationdesign.com/patterns/context-and-state/evidence-manifest/",
+      "id": "context-and-state/evidence-manifest",
+      "intent": "Match criterion-specific source evidence to the evidence packet at the checker entry point. Require that match before issuing a verdict.",
+      "markdown_url": "https://verificationdesign.com/patterns/context-and-state/evidence-manifest.md",
+      "observable_signal": [
+        "the criterion",
+        "each required field path's presence on both sides",
+        "each required field path's value on both sides",
+        "whether the values match for each required field path",
+        "the assessment outcome",
+        "the verdict, only when assessment completes"
+      ],
+      "pattern_example": "executable",
+      "related": [
+        "verification/admissibility-gate",
+        "verification/blind-oracle",
+        "context-and-state/trajectory-cursor",
+        "context-and-state/causal-tag",
+        "verification/fault-seed"
+      ],
+      "source_sha256": "04c7dc3df881a14dd69bf10658520b271abe3994bed83458778145e5a3d0c2ba",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/evidence-manifest.md",
+      "title": "Evidence Manifest",
+      "use_when": [
+        "the checker consumes a derived view and the criterion depends on identifiable source evidence"
       ]
     },
     {
@@ -184,7 +221,7 @@
       "evidence_count": 4,
       "html_url": "https://verificationdesign.com/patterns/context-and-state/state-baseline/",
       "id": "context-and-state/state-baseline",
-      "intent": "Capture the relevant environment or process state before an action under verification, so the verifier can establish that observed state did not already exist before the action; causal attribution requires isolation or a Causal Tag.",
+      "intent": "Capture relevant environment or process state before the action under verification takes place. Use that baseline to establish that observed state did not already exist before the action. Causal attribution requires isolation or a Causal Tag.",
       "markdown_url": "https://verificationdesign.com/patterns/context-and-state/state-baseline.md",
       "observable_signal": [
         "check: the verifier or registry check being protected",
@@ -200,10 +237,11 @@
         "context-and-state/causal-tag",
         "context-and-state/constitution",
         "context-and-state/trajectory-cursor",
-        "verification/executable-analog"
+        "verification/executable-analog",
+        "orchestration/effect-witness"
       ],
-      "source_sha256": "8874e50a6baf1e4463074c1034e4e53cf4fd90507138299d4bd3852211d487f0",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/state-baseline.md",
+      "source_sha256": "4328649aff2df6ed22225464fb8507f5e879125ac1a09d71758beba3d732076f",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/state-baseline.md",
       "title": "State Baseline",
       "use_when": [
         "the environment is shared, persistent, or reused across runs",
@@ -225,7 +263,7 @@
       "evidence_count": 2,
       "html_url": "https://verificationdesign.com/patterns/verification/executable-analog/",
       "id": "verification/executable-analog",
-      "intent": "Translate a subjective, language-based verification step into a deterministic, programmatic execution step that yields a binary pass/fail signal independent of the agent's judgment.",
+      "intent": "Translate a subjective, language-based verification step into a deterministic, programmatic check. Execute it to yield a binary pass/fail signal independent of the agent's judgment.",
       "markdown_url": "https://verificationdesign.com/patterns/verification/executable-analog.md",
       "observable_signal": [
         "check_id: the named check being run",
@@ -240,10 +278,11 @@
         "context-and-state/constitution",
         "verification/blind-oracle",
         "verification/judge-harness",
-        "verification/admissibility-gate"
+        "verification/admissibility-gate",
+        "verification/fault-seed"
       ],
-      "source_sha256": "f4afe81927d488588e2eb599b78ef47d6585be20f1112630adb0a1fbbaf5fbdd",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/executable-analog.md",
+      "source_sha256": "0aa564e1e9c3dd4a34fe338d74df8db33eec44a327471e27693c09bed5aaa8d3",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/executable-analog.md",
       "title": "Executable Analog",
       "use_when": [
         "the claim being verified can be expressed as a deterministic check",
@@ -265,7 +304,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/verification/blind-oracle/",
       "id": "verification/blind-oracle",
-      "intent": "Derive expected evidence from the spec, the question, or independent re-execution without conditioning that derivation on the agent's draft, reasoning trace, or shortcut history.",
+      "intent": "Derive expected evidence from the spec, the question, or independent re-execution without using the agent's draft. Keep the derivation independent of the agent's reasoning trace and shortcut history as well.",
       "markdown_url": "https://verificationdesign.com/patterns/verification/blind-oracle.md",
       "observable_signal": [
         "question or spec input",
@@ -283,10 +322,11 @@
         "verification/admissibility-gate",
         "orchestration/cross-family",
         "verification/executable-analog",
-        "verification/judge-harness"
+        "verification/judge-harness",
+        "context-and-state/evidence-manifest"
       ],
-      "source_sha256": "a721802a49b71b78f98d41eec5a01950b748778b9631033ae94a31b688b706da",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/blind-oracle.md",
+      "source_sha256": "6bebf5de2db588b9da2ce63f0f879aea51f1a393ddd3180da99cd470776ab2fe",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/blind-oracle.md",
       "title": "Blind Oracle",
       "use_when": [
         "the property under check has a derivable expected value, such as math, parses, structural counts, or executable checks",
@@ -308,7 +348,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/verification/comparator/",
       "id": "verification/comparator",
-      "intent": "Express verification comparison as a named operator from a finite family, so the verdict is a deterministic function of (expected, observed, operator, threshold, normalization) rather than a model's interpretation of \"does this look right?\"",
+      "intent": "Express verification comparison as a named operator chosen from a finite family of operators. Make the verdict a deterministic function of (expected, observed, operator, threshold, normalization) instead of asking a model to interpret \"does this look right?\"",
       "markdown_url": "https://verificationdesign.com/patterns/verification/comparator.md",
       "observable_signal": [
         "operator name",
@@ -325,10 +365,11 @@
         "verification/blind-oracle",
         "verification/judge-harness",
         "context-and-state/constitution",
-        "verification/delta"
+        "verification/delta",
+        "verification/fault-seed"
       ],
-      "source_sha256": "683ff56ec046b9eb5e69c710c3672d1584d0b4180ad51b793511e4386caa3ada",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/comparator.md",
+      "source_sha256": "3eb763b8d029de20f6b4926dd29bccb48714ce024dd3fa844e49e4909d25e31b",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/comparator.md",
       "title": "Comparator",
       "use_when": [
         "the check has a known expected value, pattern, reference object, or expected event sequence",
@@ -350,7 +391,7 @@
       "evidence_count": 3,
       "html_url": "https://verificationdesign.com/patterns/verification/delta/",
       "id": "verification/delta",
-      "intent": "Check whether the observed change in environment state satisfies an action's expected postcondition; attribution to that action requires isolation or a propagated causal tag.",
+      "intent": "Check the observed change in environment state against the expected postcondition of an action. Attribute the change to that action only with isolation or a propagated causal tag.",
       "markdown_url": "https://verificationdesign.com/patterns/verification/delta.md",
       "observable_signal": [
         "the baseline value captured before the agent acted",
@@ -365,10 +406,11 @@
         "context-and-state/causal-tag",
         "verification/comparator",
         "verification/executable-analog",
-        "orchestration/backpressure"
+        "orchestration/backpressure",
+        "orchestration/effect-witness"
       ],
-      "source_sha256": "9b134f0ab04dd3278ffcf7419efc7d369e9ded1325535cd4b521b0511ea3166a",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/delta.md",
+      "source_sha256": "69cab8f5ce3157e0a88cd90afee549fe93466ae2d8ed591eea85c4c56f200157",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/delta.md",
       "title": "Delta",
       "use_when": [
         "the environment is shared, persistent, or carries non-trivial pre-existing state",
@@ -389,7 +431,7 @@
       "evidence_count": 6,
       "html_url": "https://verificationdesign.com/patterns/verification/judge-harness/",
       "id": "verification/judge-harness",
-      "intent": "Wrap an LLM judge in a structural harness of perturbation, repetition, calibration, and reporting so that one judge verdict becomes a measured signal with visible consistency and bias controls.",
+      "intent": "Wrap an LLM judge in a structural harness of perturbation, repetition, calibration, and reporting. Turn one judge verdict into a measured signal with visible consistency and bias controls.",
       "markdown_url": "https://verificationdesign.com/patterns/verification/judge-harness.md",
       "observable_signal": [
         "judge model identity",
@@ -408,10 +450,11 @@
         "orchestration/cross-family",
         "verification/admissibility-gate",
         "context-and-state/constitution",
-        "verification/comparator"
+        "verification/comparator",
+        "verification/fault-seed"
       ],
-      "source_sha256": "b1cf2d53a402f85f8fc1c983dbc72ae453ee6ea931a18be3bbaf8a5bde4ced16",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/judge-harness.md",
+      "source_sha256": "42d5668e016cbb32bdac025cdb5076cc8274f60271a344124f7c7ab048aff456",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/judge-harness.md",
       "title": "Judge Harness",
       "use_when": [
         "the verification path uses an LLM-based judge",
@@ -434,7 +477,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/verification/admissibility-gate/",
       "id": "verification/admissibility-gate",
-      "intent": "Replace tone-level skepticism instructions with admissibility rules that define what counts as proof, name common shortcut paths to reject, and invert the verifier's default from \"accept if plausible\" to \"fail unless backed by trusted evidence.\"",
+      "intent": "Define what counts as proof with admissibility rules that reject common verification shortcuts. Replace tone-level skepticism instructions and invert the verifier's default from \"accept if plausible\" to \"fail unless backed by trusted evidence.\"",
       "markdown_url": "https://verificationdesign.com/patterns/verification/admissibility-gate.md",
       "observable_signal": [
         "admissible-evidence types for each property",
@@ -453,10 +496,11 @@
         "verification/comparator",
         "context-and-state/constitution",
         "orchestration/cross-family",
-        "verification/judge-harness"
+        "verification/judge-harness",
+        "context-and-state/evidence-manifest"
       ],
-      "source_sha256": "47fea1b72aa41e475ab4377a07691d83f082c274565fa96cc3340dfb977f78c2",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/admissibility-gate.md",
+      "source_sha256": "f5de8bb06cd04ad913ccd2def3d128de3fa8da45aa2c01b625de36b0fba1d50e",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/admissibility-gate.md",
       "title": "Admissibility Gate",
       "use_when": [
         "the verifier checks work produced by an LLM",
@@ -464,6 +508,42 @@
         "the task has known shortcut paths or lookalike evidence",
         "generation and verification share a model family or context",
         "the rubric will be reused across many runs."
+      ]
+    },
+    {
+      "category": "verification",
+      "determinism_move": "Before qualification, pin the seed identities, expected verdicts, counting rules, and thresholds. The nearest variance source is `criteria_drift` because fixing those choices prevents the qualification rule from shifting in response to results. The fit is approximate. The original rounding gate consistently applies fixed criteria that omit the tie cases.",
+      "do_not_use_when": [
+        "the gate has no access to the evidence needed for the obligation",
+        "reviewers lack a defensible way to distinguish correct from incorrect work"
+      ],
+      "evidence_count": 5,
+      "html_url": "https://verificationdesign.com/patterns/verification/fault-seed/",
+      "id": "verification/fault-seed",
+      "intent": "Qualify a verification gate by measuring its rejection of known-wrong work in each failure class. Require known-good work to pass, and do both checks before relying on the gate.",
+      "markdown_url": "https://verificationdesign.com/patterns/verification/fault-seed.md",
+      "observable_signal": [
+        "the gate version",
+        "the contract version",
+        "the seed set",
+        "each seed's identifier, failure class, verdict, and available evidence for that verdict",
+        "the same observations for the clean controls",
+        "each declared class's rejected and tested counts, catch rate, threshold, and qualification status",
+        "any seeds outside the gate's reach and the observation each would require"
+      ],
+      "pattern_example": "executable",
+      "related": [
+        "verification/executable-analog",
+        "verification/comparator",
+        "verification/judge-harness",
+        "orchestration/adversary",
+        "context-and-state/constitution"
+      ],
+      "source_sha256": "f3d4fbdc7db0334ab4761afe337355fc4698237ecd73baa85b6baedf17d0fb2e",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/fault-seed.md",
+      "title": "Fault Seed",
+      "use_when": [
+        "a release decision depends on a named obligation, the gate can be replayed, and plausible wrong candidates can be labelled independently"
       ]
     },
     {
@@ -475,10 +555,10 @@
         "the verification is low leverage and misattribution cost is negligible",
         "the boundary cannot carry verifier identity metadata."
       ],
-      "evidence_count": 6,
+      "evidence_count": 10,
       "html_url": "https://verificationdesign.com/patterns/orchestration/cross-family/",
       "id": "orchestration/cross-family",
-      "intent": "Run high-leverage generation and high-leverage assessment on deliberately different model families, and record both identities, so exposure to shared training-data biases and shared latent priors is reduced rather than assumed away, and any residual correlated error is attributable to named models.",
+      "intent": "Run high-leverage generation and assessment on deliberately different model families and record both identities. Reduce exposure to shared training-data biases and shared latent priors, and make any residual correlated error attributable to the named models.",
       "markdown_url": "https://verificationdesign.com/patterns/orchestration/cross-family.md",
       "observable_signal": [
         "generator model and family",
@@ -496,8 +576,8 @@
         "verification/blind-oracle",
         "orchestration/adversary"
       ],
-      "source_sha256": "edcad6fcaa9334fb4cd9c78741d9768e3f12506430d63554015acf2085929442",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/cross-family.md",
+      "source_sha256": "436ec9f9014cfb1dabc7e6c48693cc72ea4a45dfeccdc877ac1a1ee9f0967459",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/cross-family.md",
       "title": "Cross-Family",
       "use_when": [
         "an LLM-based judge or evaluator is on the verification path",
@@ -519,7 +599,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/orchestration/adversary/",
       "id": "orchestration/adversary",
-      "intent": "Assign a structurally separate role whose only job is to find failures in another role's output, and require that role to emit a negative channel the orchestrator can inspect.",
+      "intent": "Assign a structurally separate role whose sole job is to find failures in another role's output. Require that role to emit a negative channel the orchestrator can inspect.",
       "markdown_url": "https://verificationdesign.com/patterns/orchestration/adversary.md",
       "observable_signal": [
         "proposal id",
@@ -537,10 +617,11 @@
         "orchestration/cross-family",
         "orchestration/debate",
         "orchestration/escalation-chain",
-        "orchestration/backpressure"
+        "orchestration/backpressure",
+        "verification/fault-seed"
       ],
-      "source_sha256": "b26117aaec170de9c999691a8fdb8ff98561924c9a82ceb19c2484b089fb4957",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/adversary.md",
+      "source_sha256": "5241eee627ba65073c2a8f810e5ea4c6f8ff7f0effa242b6f752913da620c91c",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/adversary.md",
       "title": "Adversary",
       "use_when": [
         "a single proposer's blind spots are costly",
@@ -559,10 +640,10 @@
         "token, latency, or provider cost cannot support multiple turns",
         "all debaters are the same model, same prompt, and same family, with no recorded diversity."
       ],
-      "evidence_count": 5,
+      "evidence_count": 8,
       "html_url": "https://verificationdesign.com/patterns/orchestration/debate/",
       "id": "orchestration/debate",
-      "intent": "Run bounded disagreement among multiple roles before a decision, with turn order, round count, phase, and consensus threshold held in orchestration state instead of model discretion.",
+      "intent": "Run bounded disagreement among multiple roles and hold the rules for it in orchestration state. Set turn order, round count, phase, and consensus threshold there before a decision, outside model discretion.",
       "markdown_url": "https://verificationdesign.com/patterns/orchestration/debate.md",
       "observable_signal": [
         "debater ids",
@@ -570,6 +651,7 @@
         "maximum rounds",
         "phase sequence",
         "consensus threshold",
+        "private initial votes, final votes, and whether the group became unanimous",
         "vote tally",
         "decision",
         "decision rule",
@@ -583,8 +665,8 @@
         "orchestration/backpressure",
         "verification/admissibility-gate"
       ],
-      "source_sha256": "da74a53e030ae1a40dd658f157df4b615e95318178debf2673d0321109d39bf8",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/debate.md",
+      "source_sha256": "fe5dba6dc0e224d535bcfb9418afd926be74ca44ea69e82d73d806239028345a",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/debate.md",
       "title": "Debate",
       "use_when": [
         "a high-stakes decision benefits from several perspectives",
@@ -607,7 +689,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/orchestration/escalation-chain/",
       "id": "orchestration/escalation-chain",
-      "intent": "Route work to a higher-authority or different-capability handler through a typed, validated handoff, so the next owner is code-level state instead of a model's memory of who to call.",
+      "intent": "Route work to a higher-authority or different-capability handler through a typed, validated handoff. Keep the next owner in code-level state instead of relying on a model's memory of who to call.",
       "markdown_url": "https://verificationdesign.com/patterns/orchestration/escalation-chain.md",
       "observable_signal": [
         "source handler",
@@ -626,10 +708,11 @@
         "orchestration/cross-family",
         "orchestration/debate",
         "orchestration/adversary",
-        "context-and-state/causal-tag"
+        "context-and-state/causal-tag",
+        "orchestration/effect-witness"
       ],
-      "source_sha256": "da151da11c1ce46841ba8a704194eaf479acea5bd53800e4fe99a08b5326efb2",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/escalation-chain.md",
+      "source_sha256": "aacf48ce96475090aace15869b1a7d6d3c684410bcc1180814133ae495c19c28",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/escalation-chain.md",
       "title": "Escalation Chain",
       "use_when": [
         "failures or low-confidence decisions should route to a more capable handler",
@@ -652,7 +735,7 @@
       "evidence_count": 5,
       "html_url": "https://verificationdesign.com/patterns/orchestration/backpressure/",
       "id": "orchestration/backpressure",
-      "intent": "When a downstream check fails, route the failure back upstream as structured rerun context within a bounded retry budget, instead of swallowing the failure or retrying blindly.",
+      "intent": "Route a failed downstream check back upstream as structured rerun context within a bounded retry budget. Use that context instead of swallowing the failure or retrying blindly.",
       "markdown_url": "https://verificationdesign.com/patterns/orchestration/backpressure.md",
       "observable_signal": [
         "attempts",
@@ -669,10 +752,11 @@
         "orchestration/adversary",
         "verification/admissibility-gate",
         "verification/comparator",
-        "context-and-state/causal-tag"
+        "context-and-state/causal-tag",
+        "orchestration/effect-witness"
       ],
-      "source_sha256": "914b71073d4460d32a00bb20235ab0ea764c09dcc892371fcf41bebdc4554a1b",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/backpressure.md",
+      "source_sha256": "ee39c732e2e94ac23d6a841b73058fddb4b00edf6c939e59093830c04b791012",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/backpressure.md",
       "title": "Backpressure",
       "use_when": [
         "a downstream verifier can fail recoverably",
@@ -694,7 +778,7 @@
       "evidence_count": 4,
       "html_url": "https://verificationdesign.com/patterns/orchestration/tool-adapter/",
       "id": "orchestration/tool-adapter",
-      "intent": "Normalize model-emitted tool calls at a typed boundary: derive or fetch a schema, validate arguments before invocation, call the tool with typed arguments, and return a typed observation.",
+      "intent": "Normalize model-emitted tool calls at a typed boundary that validates arguments before invocation. Derive or fetch a schema, call the tool with validated typed arguments, and return a typed observation.",
       "markdown_url": "https://verificationdesign.com/patterns/orchestration/tool-adapter.md",
       "observable_signal": [
         "tool name",
@@ -714,8 +798,8 @@
         "context-and-state/causal-tag",
         "context-and-state/trajectory-cursor"
       ],
-      "source_sha256": "51c4feb102c0330f1eafae5952b53d41e43397c4037b2906e0d33ff0d332ad97",
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/tool-adapter.md",
+      "source_sha256": "be175e3487cd4826d8947fea821b1b969c3d7cea489d44f7cced141aa992a6b8",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/tool-adapter.md",
       "title": "Tool Adapter",
       "use_when": [
         "a model calls tools with structured arguments",
@@ -724,14 +808,54 @@
         "audit requires a single owner for tool format",
         "observations need to be consumed by later verification or trajectory steps."
       ]
+    },
+    {
+      "category": "orchestration",
+      "determinism_move": "Constrain `ambient_state` by constructing a fresh ledger for every decision and path. An approved posting left over from an earlier run could satisfy a later approval even if that run dropped the operation. A fixed starting state and proposal make each observed entry attributable to the replay in this isolated example.",
+      "do_not_use_when": [
+        "replay could create real refunds or other irreversible effects and no simulator or reversible fixture is available",
+        "the effect cannot be witnessed within a meaningful window",
+        "a new precondition can legitimately require reconfirmation after approval and that outcome has yet to be defined separately from a lost eligible action"
+      ],
+      "evidence_count": 5,
+      "html_url": "https://verificationdesign.com/patterns/orchestration/effect-witness/",
+      "id": "orchestration/effect-witness",
+      "intent": "Verify the effects of approval and rejection by replaying the same proposal from the same initial state. Check in the system of record that approval produces exactly one matching effect and rejection leaves none.",
+      "markdown_url": "https://verificationdesign.com/patterns/orchestration/effect-witness.md",
+      "observable_signal": [
+        "the implementation",
+        "the path",
+        "the decision",
+        "the expected count",
+        "the observed count",
+        "the comparison result",
+        "unexpected effects among rejections, with counts and denominators",
+        "missing or duplicate effects among approvals, with counts and denominators",
+        "incomplete observations"
+      ],
+      "pattern_example": "executable",
+      "related": [
+        "context-and-state/guardrail-decorator",
+        "verification/delta",
+        "orchestration/escalation-chain",
+        "orchestration/backpressure",
+        "context-and-state/state-baseline"
+      ],
+      "source_sha256": "2a930a4e2659be477293397f8b5b33c8ec66fde6b048c23d9039aceb882f1102",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/effect-witness.md",
+      "title": "Effect Witness",
+      "use_when": [
+        "the workflow promises that a decision changes what it commits and the same decision pair can be exercised safely from equivalent initial state"
+      ]
     }
   ],
-  "content_sha256": "dc402ca4a48816c7ca10aacb77c3e98fc0fca8537dffc16248aaa80903288ba4",
+  "content_sha256": "4bf3897ddeb9d88466aa5d1f2f223cfc829e83634b15d6f3077003625543d432",
   "failures": [
     {
       "cards": [
         "verification/executable-analog",
         "verification/comparator",
+        "verification/fault-seed",
         "context-and-state/constitution"
       ],
       "failure": "The agent says done, but the work is not actually done.",
@@ -742,7 +866,8 @@
         "verification/blind-oracle",
         "orchestration/cross-family",
         "orchestration/adversary",
-        "verification/admissibility-gate"
+        "verification/admissibility-gate",
+        "context-and-state/evidence-manifest"
       ],
       "failure": "The agent reviews itself and misses obvious problems.",
       "shape": "The verifier is too close to the generator."
@@ -778,6 +903,7 @@
       "cards": [
         "context-and-state/guardrail-decorator",
         "orchestration/tool-adapter",
+        "orchestration/effect-witness",
         "context-and-state/constitution"
       ],
       "failure": "Tool calls are messy, unsafe, or hard to verify.",
@@ -789,9 +915,9 @@
   "principles": {
     "html_url": "https://verificationdesign.com/principles/",
     "markdown_url": "https://verificationdesign.com/principles.md",
-    "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md"
+    "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md"
   },
-  "revision": "f8c268f12b40eebe5dbe017bb5ea949c88519197",
+  "revision": "0f20ac0e63273bbbc876ca6b733fc4e16347428c",
   "schema_version": 1,
   "site": "https://verificationdesign.com"
 }

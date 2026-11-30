@@ -23,13 +23,13 @@ Could not be judged or resolved (full details below):
 - Not applicable: 1; outside scope: 1 (excluded, not unjudged).
 - Unavailable sources: 0.
 
-Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
+Corpus revision: `0f20ac0e63273bbbc876ca6b733fc4e16347428c`
 
-Corpus tag: `corpus/v1.0.0`
+Corpus tag: `corpus/v1.1.0`
 
 Skill: verification-audit 1.7.0
 
-Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486`
+Skill pins: catalog `72479ef1ba6f754cfdc6e81cfe3c5f77955b43e9208dca28648ba0eaa5fb75f7`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `73c647baa940386dc2292f4908d5781316d7f1b203b1d806f268dfffd799a796`
 
 Generator model: unknown
 
@@ -79,6 +79,7 @@ Candidate cards from the failure map (a lookup, not an applicability judgment):
 - candidate: [Cross-Family][cross-family] ([pinned source][cross-family-src])
 - candidate: [Adversary][adversary] ([pinned source][adversary-src])
 - candidate: [Admissibility Gate][admissibility-gate] ([pinned source][admissibility-gate-src])
+- candidate: [Evidence Manifest][evidence-manifest] ([pinned source][evidence-manifest-src])
 
 ## Requirement conflicts
 
@@ -208,26 +209,28 @@ Reason: artifact/workflow.md:1-4 describes review ownership but no retention per
 
 ## Sources
 
-Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`.
+Corpus revision: `0f20ac0e63273bbbc876ca6b733fc4e16347428c`.
 
 Principles: [verificationdesign.com][principles] ([pinned source][principles-src]).
 
 [principles]: https://verificationdesign.com/principles/
-[principles-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md
-[p2]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#2-independence-between-generation-and-verification
+[principles-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md
+[p2]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#2-independence-between-generation-and-verification
 [blind-oracle]: https://verificationdesign.com/patterns/verification/blind-oracle/
-[blind-oracle-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/blind-oracle.md
+[blind-oracle-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/blind-oracle.md
 [cross-family]: https://verificationdesign.com/patterns/orchestration/cross-family/
-[cross-family-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/cross-family.md
+[cross-family-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/cross-family.md
 [adversary]: https://verificationdesign.com/patterns/orchestration/adversary/
-[adversary-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/adversary.md
+[adversary-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/adversary.md
 [admissibility-gate]: https://verificationdesign.com/patterns/verification/admissibility-gate/
-[admissibility-gate-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/ai-design-patterns/cards/admissibility-gate.md
-[p8]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#8-simulate-debate
-[p1]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#1-external-signals-over-self-review
-[p3]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#3-step-level-checkpoints
-[p4]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#4-adversarial-framing
-[p5]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#5-explicit-criteria
-[p6]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#6-executable-verification-is-king
-[p7]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#7-cross-family-beats-self-verification
-[p9]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#9-isolate-verification-from-ambient-state
+[admissibility-gate-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/admissibility-gate.md
+[evidence-manifest]: https://verificationdesign.com/patterns/context-and-state/evidence-manifest/
+[evidence-manifest-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/ai-design-patterns/cards/evidence-manifest.md
+[p8]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#8-simulate-debate
+[p1]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#1-external-signals-over-self-review
+[p3]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#3-step-level-checkpoints
+[p4]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#4-adversarial-framing
+[p5]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#5-explicit-criteria
+[p6]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#6-executable-verification-is-king
+[p7]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#7-cross-family-beats-self-verification
+[p9]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#9-isolate-verification-from-ambient-state

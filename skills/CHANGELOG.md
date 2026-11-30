@@ -2,7 +2,12 @@
 
 ## skills/v1.7.0 (2026-11-26)
 
-Release candidate. Pins unchanged `corpus/v1.0.0`. Both rendered documents
+Release candidate. Re-pins to `corpus/v1.1.0` with 20 cards, adding Fault Seed,
+Evidence Manifest, and Effect Witness. Design records now require judgments for
+the three new cards. Both record types carry the new revision and catalog hash.
+The 17 cards from `corpus/v1.0.0` retain their applicability conditions.
+
+Both rendered documents
 (`findings.md` and `verification-plan.md`) now open with a compact `## Result` section
 placed directly after the scope line, before provenance. The audit Result is built from
 the validated record alone; the design Result also uses the pinned catalog's card titles
@@ -21,9 +26,14 @@ requirement conflicts show each row's `summary` when present or otherwise quote 
 checklist question; detailed Defects and Requirement conflicts sections print
 `Summary:` before `Evidence:` when `summary` is present.
 
-A v1.6.1 record that uses only documented fields validates and renders after changing
-`skill.version` to `1.7.0`; without summaries the Result block quotes evidence for the
-defect highlights it shows and questions for conflicts. Adds two negative fixtures for `summary` on a sound entry and over 160
+To migrate a v1.6.1 record, update `skill.version`, `corpus_revision`, and
+`skill.catalog_sha256`. The value of `skill.principles_sha256` is unchanged.
+Audit records also need the new `skill.checklist_sha256` and the re-pinned
+question strings. Routed output for three mapped failures now lists one more
+candidate card each, and existing `related_cards` stay valid.
+Design records also need judgments for the three new cards. Without summaries the
+Result block quotes evidence for defect highlights and questions for conflicts.
+Adds two negative fixtures for `summary` on a sound entry and over 160
 characters on a defect, adds a summary to `audit-known-defect` and to the conflict row
 in `audit-requirement-conflict`, and regenerates all six `expected.md` files.
 

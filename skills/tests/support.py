@@ -14,6 +14,18 @@ AUDIT = ROOT / "skills/verification-audit"
 DESIGN = ROOT / "skills/verification-design"
 
 
+def release_file(case, tag, path):
+    try:
+        result = subprocess.run(
+            ["git", "show", f"{tag}:{path}"], cwd=ROOT, capture_output=True, text=True,
+        )
+    except OSError:
+        case.skipTest("git is unavailable")
+    if result.returncode != 0:
+        case.skipTest(f"git show {tag}:{path} unavailable")
+    return result.stdout
+
+
 def module(name, kind="audit"):
     # Each skill resolves its own loader defaults. Restore the global import namespace
     # so discovery order cannot make another test silently use the wrong skill.

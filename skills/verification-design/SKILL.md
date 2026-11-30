@@ -7,9 +7,9 @@ disable-model-invocation: true
 metadata:
   disable-model-invocation: "true"
   version: "1.7.0"
-  corpus-revision: "f8c268f12b40eebe5dbe017bb5ea949c88519197"
-  corpus-tag: "corpus/v1.0.0"
-  catalog-sha256: "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea"
+  corpus-revision: "0f20ac0e63273bbbc876ca6b733fc4e16347428c"
+  corpus-tag: "corpus/v1.1.0"
+  catalog-sha256: "72479ef1ba6f754cfdc6e81cfe3c5f77955b43e9208dca28648ba0eaa5fb75f7"
   principles-sha256: "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a"
 ---
 

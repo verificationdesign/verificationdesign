@@ -87,8 +87,8 @@ temporary copy with exactly that one top-level line removed and verifies the dif
 
 ## Corpus and offline behavior
 
-Release `skills/v1.3.0` pins `corpus/v1.0.0`, revision
-`f8c268f12b40eebe5dbe017bb5ea949c88519197`. The packaged catalog is the only catalog
+The `skills/v1.7.0` release candidate pins `corpus/v1.1.0`, revision
+`0f20ac0e63273bbbc876ca6b733fc4e16347428c`. The packaged catalog is the only catalog
 used for decisions. A live drift report never replaces it. See [CHANGELOG.md](CHANGELOG.md).
 
 Validation, routing and rendering need no network. Catalog-only operation retains

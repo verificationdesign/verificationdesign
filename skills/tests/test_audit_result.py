@@ -2,8 +2,7 @@
 from collections import Counter
 import copy
 import json
-import subprocess
-from support import ScriptCase, ROOT, fixture, module
+from support import ScriptCase, ROOT, fixture, module, release_file
 
 
 class AuditResultTests(ScriptCase):
@@ -244,20 +243,23 @@ class AuditResultTests(ScriptCase):
         self.assertEqual(result, self.result(record))
 
     def test_v161_expected_lines_preserved_as_multiset(self):
+        tag = "skills/v1.6.1"
+        package = "skills/verification-audit"
+        catalog = json.loads(release_file(self, tag, f"{package}/assets/catalog.json"))
+        loader = module("load_catalog")
+        frontmatter = loader.parse_frontmatter(release_file(self, tag, f"{package}/SKILL.md"))
+        meta = dict(frontmatter["metadata"], name=frontmatter["name"])
         for name in ("audit-known-defect", "audit-missing-evidence", "audit-requirement-conflict"):
-            rel = f"skills/fixtures/{name}/expected.md"
-            try:
-                proc = subprocess.run(["git", "show", f"skills/v1.6.1:{rel}"], cwd=ROOT, capture_output=True, text=True)
-            except OSError:
-                self.skipTest("git is unavailable")
-            if proc.returncode != 0:
-                self.skipTest(f"git show skills/v1.6.1:{rel} unavailable")
+            folder = f"skills/fixtures/{name}"
+            baseline = release_file(self, tag, f"{folder}/expected.md")
+            record = json.loads(release_file(self, tag, f"{folder}/record.json"))
+            rendered = self.r.render(self.r.route(record, catalog), catalog, meta)
             head_lines = Counter(
-                line for line in proc.stdout.splitlines()
+                line for line in baseline.splitlines()
                 if not line.startswith("Skill: verification-audit ")
             )
             current_lines = Counter(
-                line for line in (ROOT / rel).read_text(encoding="utf-8").splitlines()
+                line for line in rendered.splitlines()
                 if not line.startswith("Skill: verification-audit ")
             )
             missing = head_lines - current_lines

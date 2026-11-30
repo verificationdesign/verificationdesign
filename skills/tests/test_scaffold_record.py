@@ -41,7 +41,7 @@ class ScaffoldTests(ScriptCase):
 
     def counts(self, kind):
         envelope = self.scaffold(kind)
-        expected = {"checks": 18} if kind == "audit" else {"cards": 17, "conditions": 156}
+        expected = {"checks": 18} if kind == "audit" else {"cards": 20, "conditions": 165}
         self.assertEqual(set(envelope), {"record", "counts"})
         self.assertEqual(envelope["counts"], expected)
         receipt = self.scaffold(kind, self.output)
