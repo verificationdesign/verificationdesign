@@ -4,7 +4,7 @@ These fixtures exercise deterministic record validation, failure routing and ren
 They do not establish the truth of agent judgments or replace blind host tests.
 
 - `design-sound`: two applied cards, complete 20-card coverage, no unknowns, and rejections including one for absent applicability.
-- `design-applicability-violation`: a holding exclusion rejects Comparator; five negatives isolate exclusion, absent applicability, unknown exclusion, missing condition and reordered condition failures.
+- `design-applicability-violation`: the explicitly declared cost exclusion rejects Comparator and a `design-contradiction` assumption records the conflicting workflow text; five negatives isolate exclusion, absent applicability, unknown exclusion, missing condition and reordered condition failures.
 - `design-resolved`: Comparator applied; Executable Analog undecided at spec stage, with a later build resolution and four resolution negatives.
 - `audit-known-defect`: one self-review defect under principle 2, routed via the failure map.
 - `audit-requirement-conflict`: a self-approval requirement conflicts with principle 2; a separate missing receipt writer violates a stated acceptance criterion.

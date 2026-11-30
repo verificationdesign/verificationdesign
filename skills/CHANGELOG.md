@@ -31,11 +31,23 @@ To migrate a v1.6.1 record, update `skill.version`, `corpus_revision`, and
 Audit records also need the new `skill.checklist_sha256` and the re-pinned
 question strings. Routed output for three mapped failures now lists one more
 candidate card each, and existing `related_cards` stay valid.
-Design records also need judgments for the three new cards. Without summaries the
-Result block quotes evidence for defect highlights and questions for conflicts.
+Design records also need judgments for the three new cards. The declared exclusion
+rule requires no schema change. If a design record overrode an explicitly declared
+exclusion because other design text contradicted it, re-judge that card and add a
+`design-contradiction` assumption. The validator cannot detect when this re-judgment
+is needed. Without summaries the Result block quotes evidence for defect highlights
+and questions for conflicts.
 Adds two negative fixtures for `summary` on a sound entry and over 160
 characters on a defect, adds a summary to `audit-known-defect` and to the conflict row
-in `audit-requirement-conflict`, and regenerates all six `expected.md` files.
+in `audit-requirement-conflict`, records the conflicting design text in
+`design-applicability-violation`, and regenerates all six `expected.md` files.
+
+When a design explicitly declares that a named card's exclusion holds, follow that
+declaration as stated and record any contradicting design text in a
+`design-contradiction` assumption. Declarations that an exclusion does not hold or
+that a `use_when` condition holds are judged against the rest of the design. This
+judgment-policy change records the maintainer's v1.6.1 ruling on Comparator's declared
+cost exclusion.
 
 ## skills/v1.6.1 (2026-09-27)
 

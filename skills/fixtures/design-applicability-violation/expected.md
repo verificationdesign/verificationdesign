@@ -52,6 +52,7 @@ Patterns: none
 ## Assumptions
 
 - verification-path: The executable fixture check and its documented completion signal.
+- design-contradiction: artifact/workflow.md:6-9 describes an existing cheap assertion harness, and artifact/workflow.md:16 says the workflow has no human review step. This conflicts with the cost exclusion explicitly declared at artifact/workflow.md:18-19. Comparator's declared cost exclusion governs the verdict.
 
 ## Summary
 

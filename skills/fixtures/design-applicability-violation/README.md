@@ -1,7 +1,7 @@
 # design-applicability-violation
 
 These are illustrative recorded judgments, not a behavioral evaluation of an agent.
-Comparator is rejected on the recorded cost exclusion. Five negative records isolate decision and condition-order failures.
+Comparator is rejected on the explicitly declared cost exclusion, and a `design-contradiction` assumption records the conflicting workflow text. Five negative records isolate decision and condition-order failures.
 
 Version 1.1.0 records include assumptions and summary/reference-style rendering.
 Design records declare the verification path.
