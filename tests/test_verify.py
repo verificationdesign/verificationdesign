@@ -74,6 +74,73 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual([c.name for c in failed], [name])
         self.assertTrue(any(detail in item for item in failed[0].details), failed[0])
 
+    def commit_fixture_changes(self):
+        subprocess.run(["git", "-c", "commit.gpgsign=false", "commit", "-qam", "Fixture change"],
+                       cwd=self.root, check=True, capture_output=True, text=True)
+
+    def test_committed_deletion_requires_parent_base(self):
+        self.edit("research/synthesis.md", "A retained observation.\n", "")
+        self.commit_fixture_changes()
+        failed = [c for c in self.run_checks(base_ref="HEAD^") if not c.ok]
+        self.assertEqual([(c.name, c.observed, c.details) for c in failed], [
+            ("append-not-overwrite",
+             "research/synthesis.md: 1 deleted non-blank lines without an allowed replacement in git diff against HEAD^",
+             ["-A retained observation."]),
+        ])
+        default = next(c for c in self.run_checks() if c.name == "append-not-overwrite")
+        self.assertTrue(default.ok, default)
+        self.assertEqual(default.observed,
+                         "research/synthesis.md: 0 deleted non-blank lines without an allowed replacement in git diff against HEAD")
+
+    def test_unresolvable_base_fails_both_diff_checks(self):
+        failed = [c for c in self.run_checks(base_ref="no-such-ref") if not c.ok]
+        self.assertEqual([(c.name, c.observed) for c in failed], [
+            ("append-not-overwrite", "could not diff against no-such-ref"),
+            ("legacy citation bridge", "could not diff against no-such-ref"),
+        ])
+        for check in failed:
+            self.assertIn("no-such-ref", check.details[0])
+
+    def test_all_zero_base_fails_both_diff_checks(self):
+        base = "0" * 40
+        failed = [c for c in self.run_checks(base_ref=base) if not c.ok]
+        self.assertEqual([(c.name, c.observed, c.details) for c in failed], [
+            (name, f"could not diff against {base}", ["all-zero SHA has no comparison commit"])
+            for name in ("append-not-overwrite", "legacy citation bridge")
+        ])
+
+    def test_committed_legacy_label_is_detected_against_parent(self):
+        self.edit("research/reviewed/LEGACY-CITATIONS.md", "# Legacy citations\n",
+                  f"# Legacy citations\n\n[arXiv:2601.00001]({URLS[0]})\n")
+        self.commit_fixture_changes()
+        failed = [c for c in self.run_checks(base_ref="HEAD^") if not c.ok]
+        self.assertEqual([(c.name, c.observed, c.details) for c in failed], [
+            ("legacy citation bridge", "1 legacy labels; ceiling 13; 1 added labels in git diff against HEAD^",
+             ["added legacy labels are not allowed: arXiv:2601.00001"]),
+        ])
+
+    def test_invalid_base_never_skips_committed_diff_violations(self):
+        self.edit("research/synthesis.md", "A retained observation.\n", "")
+        self.edit("research/reviewed/LEGACY-CITATIONS.md", "# Legacy citations\n",
+                  f"# Legacy citations\n\n[arXiv:2601.00001]({URLS[0]})\n")
+        self.commit_fixture_changes()
+        checks = (
+            (verify.check_append_only, "1 deleted non-blank lines"),
+            (verify.check_legacy_citations, "1 added labels"),
+        )
+        invalid_refs = ("-s", "--quiet", "--stat", "HEAD..HEAD", "HEAD...HEAD",
+                        "", "   ", "0" * 40, "0" * 64)
+        for check, violation in checks:
+            for base in invalid_refs:
+                with self.subTest(check=check.__name__, base=base):
+                    result = check(self.root, base)
+                    self.assertFalse(result.ok, result)
+                    self.assertTrue(result.observed.startswith("could not diff against"), result)
+            with self.subTest(check=check.__name__, base="HEAD^"):
+                result = check(self.root, "HEAD^")
+                self.assertFalse(result.ok, result)
+                self.assertIn(violation, result.observed)
+
     def test_custom_profile_reaches_scout_config_check(self):
         default = self.root / "research/scouts/config.json"
         custom = self.root / "custom-profile.json"

@@ -9,6 +9,9 @@ the validated record alone; the design Result also uses the pinned catalog's car
 and order. Both use a shared single-line excerpt helper and header insertion point in
 `render_fields.py`.
 
+The catalog loader refuses incomplete card content, and judgment validation reports
+`no-conditions` when a card has no `use_when` conditions.
+
 The audit record gains an optional one-line `summary` field (at most 160 characters,
 no line breaks) on `defect` and `conflict` entries, validated by rule `summary`, along
 with an advisory `defect-without-summary` warning naming defect indices that lack a

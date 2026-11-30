@@ -9,10 +9,32 @@ Agentic systems fail in a recognizable way: the agent says done, and the work is
 ## What is here
 
 - [`verification_design.md`](verification_design.md): nine principles for verification design, presented as a curated position paper. Every empirical claim carries an inline citation and a matching row in the References table. New evidence is held in `research/synthesis.md` until folded by the maintainer.
-- [`ai-design-patterns/`](ai-design-patterns/): a catalog of 17 pattern cards in three families (Context and State, Verification, Orchestration). Cards follow the canonical Problem, Forces, and Solution pattern form, with GoF's Intent and Related Patterns. Each card pairs a Pattern with an Antipattern, names the failure it controls, and states the observable signal it produces. Pattern code is Python, standard library only, and must execute.
+- [`ai-design-patterns/`](ai-design-patterns/): a catalog of 20 pattern cards in three families (Context and State, Verification, Orchestration). Cards follow the canonical Problem, Forces, and Solution pattern form, with GoF's Intent and Related Patterns. Each card pairs a Pattern with an Antipattern, names the failure it controls, and states the observable signal it produces. Pattern code is Python, standard library only, and must execute.
 - [`verificationdesign/`](verificationdesign/): the Astro site that publishes both. The site reads cards directly from the catalog; there is no second copy of the content.
-- [`skills/`](skills/README.md): two operator-invoked Agent Skills, `verification-design` and `verification-audit`, that apply the principles and cards to your own work from a pinned catalog snapshot. Explicit invocation only by default.
+- [`skills/`](skills/README.md): Agent Skills for verification design and audit.
 - [`research/`](research/): the supply chain for the principles. Mechanical arXiv discovery, first-pass triage, and graded source reviews, in that order, before anything reaches the canonical doc.
+
+## Try it
+
+`verification-design` writes verification requirements and checks, and `verification-audit` checks an existing artifact against the principles, both using a pinned catalog snapshot so you can start without reading every card. The snapshot is pinned at each skills release, so it can trail the published catalog.
+
+With Python 3.11 or later, clone the repository and copy the two skills into your Claude Code project.
+
+```bash
+git clone https://github.com/verificationdesign/verificationdesign.git
+cd verificationdesign
+mkdir -p /path/to/project/.claude/skills
+cp -R skills/verification-design skills/verification-audit /path/to/project/.claude/skills/
+```
+
+In Claude Code, append a scope to either command.
+
+- `/verification-design the local release script's completion check`
+- `/verification-audit the local release script's completion check`
+
+In Codex, copy the two skills into `.agents/skills/` instead, then use `$verification-design` or `$verification-audit` with the same scope.
+
+Invocation is explicit-only by default. See the [skills README](skills/README.md) for hosts, configuration, and guarantees.
 
 ## The repo enforces its own rules
 

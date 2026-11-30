@@ -2,6 +2,7 @@
 import importlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -43,8 +44,15 @@ class ScriptCase(unittest.TestCase):
         self.record = self.root / "record.json"
         self.output = self.root / "output.json"
 
-    def run_script(self, kind, name, *args):
-        return subprocess.run([sys.executable, str(ROOT / "skills" / ("verification-" + kind) / "scripts" / name),
+    def copy_skill(self, kind):
+        source = ROOT / "skills" / ("verification-" + kind)
+        folder = Path(tempfile.mkdtemp(dir=self.root))
+        return shutil.copytree(source, folder / source.name)
+
+    def run_script(self, kind, name, *args, skill=None):
+        if skill is None:
+            skill = ROOT / "skills" / ("verification-" + kind)
+        return subprocess.run([sys.executable, str(skill / "scripts" / name),
                                *map(str, args)], capture_output=True, text=True)
 
     def call(self, kind, name, record, *args):
@@ -56,20 +64,18 @@ class ScriptCase(unittest.TestCase):
         self.assertEqual({e["rule"] for e in json.loads(result.stdout)}, set(rules))
 
     def assert_refused(self, kind, name, args, input_path):
-        skill = ROOT / "skills" / ("verification-" + kind)
+        skill = self.copy_skill(kind)
         inside = skill / "assets" / "b1-never-written.json"
         self.assertFalse(inside.exists())
         protected = {input_path: input_path.read_bytes(), skill / "SKILL.md": (skill / "SKILL.md").read_bytes()}
-        alias = self.root / "input-alias"
-        if not alias.exists():
-            alias.symlink_to(input_path)
-        skill_alias = self.root / "skill-alias"
-        if not skill_alias.exists():
-            skill_alias.symlink_to(skill, target_is_directory=True)
+        alias = skill.parent / "input-alias"
+        alias.symlink_to(input_path)
+        skill_alias = skill.parent / "skill-alias"
+        skill_alias.symlink_to(skill, target_is_directory=True)
         for output in (input_path, self.root / "sub" / ".." / input_path.name, alias,
                        inside, skill / "SKILL.md", skill_alias / "assets" / inside.name):
             with self.subTest(output=str(output)):
-                result = self.run_script(kind, name, *args, "--output", output)
+                result = self.run_script(kind, name, *args, "--output", output, skill=skill)
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                 self.assertEqual({e["rule"] for e in json.loads(result.stdout)}, {"usage"})
                 self.assertFalse(inside.exists())

@@ -40,10 +40,11 @@ an unrelated passage; a citation on an unknown verdict must bear on the conditio
 - `reject`: any exclusion holds, or every use_when does-not-hold with none unknown.
 - `undecided`: all other cases. Unknown exclusions block apply.
 
-Rules: `structure`, `coverage`, `conditions`, `verdicts`, `decision-apply`,
+Rules: `structure`, `coverage`, `conditions`, `no-conditions`, `verdicts`, `decision-apply`,
 `decision-reject`, `decision-undecided`, plus the shared rules `skill`, `models`,
 `assumptions`, `measurements`, `artifact-identity`, `unavailable-sources`, `priority`
 and `instantiation`, plus `resolution` and `plan`. Errors name card, rule and message; exit 3.
+`no-conditions` identifies a catalog card with no `use_when` conditions to judge.
 Success reports cards, apply, reject, undecided and unknown verdict counts; exit 0.
 
 Design requires at least one `verification-path` assumption (rule `assumptions`).

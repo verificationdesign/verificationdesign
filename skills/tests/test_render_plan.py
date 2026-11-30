@@ -201,10 +201,7 @@ class OutputBoundaryTests(unittest.TestCase):
             self.assertIn(card["do_not_use_when"][0]["condition"], self.output.read_text().split("## Not verified", 1)[1])
 
 
-class ReleaseTests(unittest.TestCase):
-    def run_script(self, kind, name, *args):
-            return subprocess.run([sys.executable, str(ROOT / "skills" / ("verification-" + kind) / "scripts" / name), *map(str, args)], capture_output=True, text=True)
-
+class ReleaseTests(ScriptCase):
     def test_rp_11_resolution_render_preserves_decision_and_position(self):
             render = renderer.render
             load_catalog = loader.load_catalog
@@ -255,7 +252,7 @@ class ReleaseTests(unittest.TestCase):
     def test_rp_13_output_path_refused_when_it_is_the_input_or_inside_the_skill(self):
             with tempfile.TemporaryDirectory() as tmp:
                 for kind, folder in (("design", "design-sound"),):
-                    skill = ROOT / "skills" / ("verification-" + kind)
+                    skill = self.copy_skill(kind)
                     record = Path(tmp) / (kind + ".json")
                     record.write_text((ROOT / "skills/fixtures" / folder / "record.json").read_text())
                     before = record.read_bytes()
@@ -264,13 +261,13 @@ class ReleaseTests(unittest.TestCase):
                     for name, args in scripts:
                         for output in (record, Path(tmp) / "sub" / ".." / record.name):
                             with self.subTest(kind=kind, script=name, output=str(output)):
-                                result = self.run_script(kind, name, *args, "--output", output)
+                                result = self.run_script(kind, name, *args, "--output", output, skill=skill)
                                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                                 self.assertEqual(json.loads(result.stdout)[0]["rule"], "usage")
                                 self.assertEqual(record.read_bytes(), before)
                         inside = skill / "assets" / "never-written.md"
                         with self.subTest(kind=kind, script=name, output="inside skill"):
-                            result = self.run_script(kind, name, *args, "--output", inside)
+                            result = self.run_script(kind, name, *args, "--output", inside, skill=skill)
                             self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                             self.assertFalse(inside.exists())
 

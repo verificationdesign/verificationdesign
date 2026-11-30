@@ -129,7 +129,7 @@ for (const file of (await readdir(CARDS_DIR)).filter((name) => name.endsWith('.m
   const category = CATEGORY[subtitle];
   if (!title || !category) continue;
   const slug = file.replace(/\.md$/, '');
-  const intent = sectionText(sourceBody, 'Intent').trim().split(/\n\s*\n/)[0]
+  const intent = sectionText(normalizeBody(sourceBody), 'Intent').trim().split(/\n\s*\n/)[0]
     .replace(/[*`]/g, '').replace(/\s+/g, ' ').trim();
   catalogCards.push({
     id: `${category}/${slug}`,
@@ -337,11 +337,15 @@ function decodeHtml(value) {
 }
 
 function sectionText(body, heading) {
-  const start = body.indexOf(`## ${heading}\n`);
+  const lines = body.split('\n');
+  const start = lines.findIndex((line) => line.trimEnd() === `## ${heading}`);
   if (start < 0) return '';
-  const contentStart = start + heading.length + 4;
-  const end = body.indexOf('\n## ', contentStart);
-  return body.slice(contentStart, end < 0 ? undefined : end).trim();
+  const end = lines.findIndex((line, index) => index > start && line.startsWith('## '));
+  return lines.slice(start + 1, end < 0 ? undefined : end).join('\n').trim();
+}
+
+function cleanCondition(text) {
+  return text.replace(/[*`]/g, '').replace(/\s+/g, ' ').replace(/;\s*$/, '').trim();
 }
 
 function sectionBullets(body, heading) {
@@ -350,7 +354,65 @@ function sectionBullets(body, heading) {
     if (/^[*-] /.test(line)) result.push(line.slice(2));
     else if (/^[ \t]+\S/.test(line) && result.length) result[result.length - 1] += ` ${line.trim()}`;
   }
-  return result.map((text) => text.replace(/[*`]/g, '').replace(/\s+/g, ' ').replace(/;\s*$/, '').trim());
+  return result.map(cleanCondition);
+}
+
+async function expectedLists() {
+  const entries = JSON.parse(await readFile(join(REPO, 'ai-design-patterns/catalog-lists.json'), 'utf8'));
+  const headings = new Map([
+    ['do_not_use_when', 'Do Not Use When'],
+    ['observable_signal', 'Observable Signal'],
+  ]);
+  if (Object.prototype.toString.call(entries) !== '[object Object]') {
+    throw new Error('catalog-lists.json must contain a card-id object');
+  }
+  for (const [id, fields] of Object.entries(entries)) {
+    if (!byId.has(id)) throw new Error(`catalog-lists.json: unknown card ${id}`);
+    if (Object.prototype.toString.call(fields) !== '[object Object]' || !Object.keys(fields).length) {
+      throw new Error(`catalog-lists.json: ${id} must name at least one field`);
+    }
+    for (const field of Object.keys(fields)) {
+      if (!headings.has(field)) throw new Error(`${id}: unknown sidecar field ${field}`);
+    }
+  }
+
+  const lists = new Map();
+  for (const { id, title, sourceBody } of catalogCards) {
+    const fields = entries[id] ?? {};
+    const useWhen = sectionBullets(sourceBody, 'Use When');
+    if (!useWhen.length) {
+      const prose = cleanCondition(sectionText(sourceBody, 'Use When').split(/\n\s*\n/, 1)[0]);
+      const lead = ['this pattern', title].map((name) => `Use ${name} when `)
+        .find((prefix) => prose.startsWith(prefix));
+      const sentence = lead ? prose.slice(lead.length).match(/^.*?(?=\.(?: |$)|$)/)[0] : '';
+      const condition = cleanCondition(sentence);
+      if (!/\p{L}/u.test(condition)) {
+        throw new Error(`${id}: invalid use_when prose`);
+      }
+      useWhen.push(condition);
+    }
+
+    const result = { use_when: useWhen };
+    for (const [field, heading] of headings) {
+      const bullets = sectionBullets(sourceBody, heading);
+      if (bullets.length) {
+        if (Object.hasOwn(fields, field)) throw new Error(`${id}: ${field} has bullets and a sidecar entry`);
+        result[field] = bullets;
+      } else {
+        const entry = fields[field];
+        const hash = sha256(sectionText(sourceBody, heading));
+        if (entry?.section_sha256 !== hash) throw new Error(`${id}: ${field} has a missing or stale sidecar hash`);
+        const items = entry.items;
+        if (!Array.isArray(items) || !items.length ||
+            !items.every((item) => typeof item === 'string' && /\p{L}/u.test(item))) {
+          throw new Error(`${id}: ${field} has invalid sidecar items`);
+        }
+        result[field] = items;
+      }
+    }
+    lists.set(id, result);
+  }
+  return lists;
 }
 
 function sorted(value) {
@@ -466,13 +528,14 @@ let indexMismatches = 0;
 for (const [path, body] of expectedIndexes) if (normalizeBody(parsed.get(path)?.body ?? '') !== normalizeBody(body)) { indexMismatches += 1; fail(`${path}: exact normalized bytes differ`); }
 console.log(`Check 17 index twin bytes: files=${expectedIndexes.size} mismatches=${indexMismatches}`);
 
+const lists = await expectedLists();
 const expectedCatalog = sorted({ schema_version: 1, revision: REVISION, content_sha256: sha256(ordered.map((card) => card.sourceBody).join('')), generated: true, license: 'CC BY 4.0', site: SITE,
   principles: { html_url: `${SITE}/principles/`, markdown_url: `${SITE}/principles.md`, source_url: `${RAW_FIXTURE}${REVISION}/verification_design.md` },
   cards: ordered.map((card) => ({ id: card.id, category: card.category, title: card.title, intent: card.intent,
     html_url: `${SITE}/patterns/${card.id}/`, markdown_url: `${SITE}/patterns/${card.id}.md`, source_url: `${RAW_FIXTURE}${REVISION}/${card.source}`,
     related: [...(card.sourceBody.match(/##\s+Related Patterns\s*\n([\s\S]*?)(?=\n##\s|\n*$)/)?.[1] ?? '').matchAll(/\*\*([^*]+)\*\*/g)].map((match) => byTitle.get(match[1].trim().replace(/:$/, ''))?.id).filter((id) => selectedIds.has(id)),
-    determinism_move: sectionText(card.sourceBody, 'Determinism Move').split(/\n\s*\n/)[0], observable_signal: sectionBullets(card.sourceBody, 'Observable Signal'),
-    use_when: sectionBullets(card.sourceBody, 'Use When'), do_not_use_when: sectionBullets(card.sourceBody, 'Do Not Use When'),
+    determinism_move: sectionText(card.sourceBody, 'Determinism Move').split(/\n\s*\n/)[0],
+    ...lists.get(card.id),
     pattern_example: (card.sourceBody.split(/^### Pattern[^\n]*\n/m)[1] ?? '').split(/^## /m)[0].includes('```python\n') ? 'executable' : 'none',
     evidence_count: sectionBullets(card.sourceBody, 'Evidence').length, source_sha256: sha256(card.sourceBody) })),
   failures: htmlFailures.map((entry) => ({ failure: entry.failure, shape: entry.shape, cards: entry.links.filter(({ href }) => href).map((link) => link.href.replace(/^\/patterns\//, '').replace(/\/$/, '')) })),
@@ -490,6 +553,33 @@ const referenceHtmlEntries = [...referencesHtml.matchAll(/<li>(?:<span class="re
 const referencesMatch = JSON.stringify(referenceMarkdownEntries) === JSON.stringify(referenceHtmlEntries);
 if (!referenceMarkdownEntries.length || !referencesMatch) fail('references.md: context, labels, or links differ from HTML');
 console.log(`Check 19 references parity: markdown=${referenceMarkdownEntries.length} html=${referenceHtmlEntries.length} equal=${referencesMatch}`);
+
+const builtCatalog = JSON.parse(catalogText);
+const listFields = ['use_when', 'do_not_use_when', 'observable_signal'];
+const textFields = ['intent', 'determinism_move'];
+let failingCards = 0;
+let failingFields = 0;
+let conditions = 0;
+if (builtCatalog.cards.length === 0) fail('catalog.json: expected at least one card');
+for (const card of builtCatalog.cards) {
+  const invalidLists = listFields.filter((field) => {
+    const items = card[field];
+    return !Array.isArray(items) || items.length === 0 ||
+      items.some((item) => typeof item !== 'string' || !/\p{L}/u.test(item.trim()));
+  });
+  const invalidText = textFields.filter((field) =>
+    typeof card[field] !== 'string' || !/\p{L}/u.test(card[field]));
+  const invalidFields = [...invalidLists, ...invalidText];
+  if (invalidFields.length) failingCards++;
+  failingFields += invalidFields.length;
+  for (const field of invalidFields) {
+    fail(`catalog.json: ${card.id}: invalid ${field}`);
+  }
+  for (const field of ['use_when', 'do_not_use_when']) {
+    if (Array.isArray(card[field])) conditions += card[field].length;
+  }
+}
+console.log(`Check 20 catalog.json content: cards_inspected=${builtCatalog.cards.length} cards_failing=${failingCards} fields_failing=${failingFields} conditions=${conditions}`);
 
 if (errors.length) {
   for (const error of errors) console.error(`FAIL: ${error}`);

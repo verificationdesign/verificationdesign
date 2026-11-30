@@ -191,6 +191,48 @@ class LoaderTests(ScriptCase):
             with self.assertRaisesRegex(loader.SnapshotError, "card missing id, source_url or source_sha256"):
                 loader.load_catalog(target)
 
+    def test_catalog_requires_card_content(self):
+        catalog, _ = loader.load_catalog()
+        card_id = catalog["cards"][0]["id"]
+        missing = object()
+        list_fields = ("use_when", "do_not_use_when", "observable_signal")
+        for field in (*list_fields, "intent", "determinism_move"):
+            if field in list_fields:
+                values = (missing, None, "condition", [], ["condition", 1],
+                          ["condition", ""], ["condition", "   "], ["condition", "123!?"])
+                requirement = "must be a non-empty list of strings containing letters"
+            else:
+                values = (missing, None, 1, "", "   ", "---")
+                requirement = "must be a string containing letters"
+            for value in values:
+                with self.subTest(field=field, value="missing" if value is missing else value):
+                    def change(snapshot):
+                        card = snapshot["cards"][0]
+                        if value is missing:
+                            card.pop(field)
+                        else:
+                            card[field] = value
+
+                    target = self.snapshot(catalog=change)
+                    with self.assertRaises(loader.SnapshotError) as error:
+                        loader.load_catalog(target)
+                    self.assertEqual(str(error.exception), f"card {card_id}: {field} {requirement}")
+
+    def test_content_gate_names_emptied_card(self):
+        catalog, _ = loader.load_catalog()
+        card = catalog["cards"][0]
+        fields = ("use_when", "do_not_use_when", "observable_signal")
+        for field, items in zip(fields, ([], ["---", "  "], [None, 7])):
+            card[field] = items
+        report = checker.Reporter()
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            checker.catalog_content_check(report, catalog)
+        self.assertEqual(report.failed, 1)
+        self.assertIn("FAIL catalog card content:", out.getvalue())
+        self.assertIn(str(dict.fromkeys(fields, 0)), out.getvalue())
+        self.assertEqual(err.getvalue().strip(), f"{card['id']}: empty use_when, do_not_use_when, observable_signal")
+
     def test_lc_11_principles_and_pinned_urls(self):
         for change in (lambda c: c.pop("principles"), lambda c: c.update(principles=[])):
             with self.assertRaisesRegex(loader.SnapshotError, "missing Principles"):
@@ -304,9 +346,6 @@ class LoaderTests(ScriptCase):
         self.assertEqual(loader.positive_timeout("0.01"), 0.01)
 
     def test_lc_29_resolved_output_boundaries(self):
-        inside = AUDIT / "assets/never-written.json"
-        self.assertFalse(inside.exists())
-        self.addCleanup(inside.unlink, missing_ok=True)
         self.record.write_bytes(b"original\n")
         alias = self.root / "alias"
         alias.symlink_to(self.record)
@@ -319,8 +358,9 @@ class LoaderTests(ScriptCase):
         self.assertEqual(self.record.read_bytes(), b"original\n")
         self.assertEqual(loader.resolve_output("-", self.record), "-")
         self.assertEqual(loader.resolve_output(str(self.output), self.record), str(self.output))
-        inside = AUDIT / "assets/never-written.json"
-        result = self.run_script("audit", "load_catalog.py", "--check", "--output", inside)
+        skill = self.copy_skill("audit")
+        inside = skill / "assets/never-written.json"
+        result = self.run_script("audit", "load_catalog.py", "--check", "--output", inside, skill=skill)
         self.assertEqual(result.returncode, 2)
         self.assertEqual({e["rule"] for e in json.loads(result.stdout)}, {"usage"})
         self.assertFalse(inside.exists())

@@ -12,13 +12,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import unittest
 import urllib.parse
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
 NAMES = ("verification-design", "verification-audit")
+CARD_COUNT = 17
+CONDITION_COUNT = 156
+CHECKLIST_COUNT = 18
 
 
 def import_file(name, path):
@@ -112,14 +114,35 @@ class Reporter:
         self.warnings += 1
         print(f"WARN {name}: observed={observed}, expected={expected}; {hint}")
 
-    def check(self, name, observed, expected, errors=()):
+    def check(self, name, observed, expected, errors=(), *, matches=None):
         errors = list(errors)
-        passed = observed == expected and not errors
+        if matches is None:
+            matches = observed == expected
+        passed = matches and not errors
         self.checks += 1
         self.failed += not passed
-        print(f'{"PASS" if passed else "FAIL"} {name}: observed={observed}, expected={expected}, failures={len(errors) + (observed != expected)}')
+        print(f'{"PASS" if passed else "FAIL"} {name}: observed={observed}, expected={expected}, failures={len(errors) + (not matches)}')
         for error in errors:
             print(f"  {error}", file=sys.stderr)
+
+
+def catalog_content_check(report, catalog):
+    fields = ("use_when", "do_not_use_when", "observable_signal")
+    minima = dict.fromkeys(fields, None)
+    errors = []
+    for card in catalog["cards"]:
+        empty = []
+        for field in fields:
+            items = card.get(field)
+            count = sum(isinstance(item, str) and any(char.isalpha() for char in item)
+                        for item in items) if isinstance(items, list) else 0
+            minima[field] = count if minima[field] is None else min(minima[field], count)
+            if count == 0:
+                empty.append(field)
+        if empty:
+            errors.append(f"{card['id']}: empty " + ", ".join(empty))
+    report.check("catalog card content", minima, "each minimum >= 1", errors,
+                 matches=bool(catalog["cards"]))
 
 
 def fixture_checks(report):
@@ -198,7 +221,7 @@ def helper_checks(report):
                 pass
             validation = run([sys.executable, str(validator), str(path)])
             expected = {"assumptions", "structure", "models", "plan"} if design else {"status", "evidence", "models"}
-            expected_counts = {"cards": 17, "conditions": 156} if design else {"checks": 18}
+            expected_counts = {"cards": CARD_COUNT, "conditions": CONDITION_COUNT} if design else {"checks": CHECKLIST_COUNT}
             try:
                 good = result.returncode == 0 and json.loads(result.stdout)["counts"] == expected_counts and validation.returncode == 3 and {e["rule"] for e in json.loads(validation.stdout)} == expected
             except (ValueError, KeyError, TypeError):
@@ -282,7 +305,53 @@ def link_checks(report, files, catalog, meta):
             ok += 1
         except loader.Unavailable as exc:
             errors.append(json.dumps(exc.result))
-    report.check("live source hashes", ok, 18, errors)
+    report.check("live source hashes", ok, CARD_COUNT + 1, errors)
+
+
+def unit_test_check(report):
+    runner = """
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+import unittest
+
+output = io.StringIO()
+with redirect_stdout(output), redirect_stderr(output):
+    suite = unittest.defaultTestLoader.discover("skills/tests")
+    expected = suite.countTestCases()
+    result = unittest.TextTestRunner(stream=output).run(suite)
+print(json.dumps({
+    "expected": expected,
+    "run": result.testsRun,
+    "skipped": len(result.skipped),
+    "failed": len(result.failures) + len(result.errors) + len(result.unexpectedSuccesses),
+    "skipped_ids": [test.id() for test, _ in result.skipped],
+    "output": output.getvalue(),
+}))
+"""
+    child = subprocess.run(
+        [sys.executable, "-c", runner], cwd=ROOT,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        capture_output=True, text=True,
+    )
+    try:
+        result = json.loads(child.stdout)
+        run, skipped, failed, skipped_ids, output, expected = (
+            result[key] for key in ("run", "skipped", "failed", "skipped_ids", "output", "expected")
+        )
+    except (ValueError, TypeError, KeyError):
+        diagnostics = [stream.strip() for stream in (child.stdout, child.stderr) if stream.strip()]
+        report.check("unit tests", f"child exit={child.returncode}", "structured test result",
+                     ["child returned no usable JSON", *diagnostics])
+        return
+    print(f"INFO unit tests: run={run - skipped}, skipped={skipped}, "
+          f"failed={failed}, skipped_ids={skipped_ids}")
+    errors = []
+    if failed:
+        errors.append(output)
+    if child.returncode:
+        errors.append(f"child exit={child.returncode}: {child.stderr.strip()}")
+    report.check("unit tests", run, expected or 1, errors)
 
 
 def main():
@@ -301,9 +370,9 @@ def main():
         try:
             catalog, _ = loader.load_catalog(folder)
             catalogs.append(catalog)
-            report.check(name + " snapshot", len(catalog["cards"]), 17)
+            report.check(name + " snapshot", len(catalog["cards"]), CARD_COUNT)
         except loader.SnapshotError as exc:
-            report.check(name + " snapshot", 0, 17, [str(exc)])
+            report.check(name + " snapshot", 0, CARD_COUNT, [str(exc)])
     same = sum(metas[0].get(k) == metas[1].get(k) and isinstance(metas[0].get(k), str) and bool(metas[0][k]) for k in loader.PIN_KEYS)
     report.check("pin consistency", same, 5)
     version = metas[0].get("version")
@@ -326,6 +395,7 @@ def main():
         print(f"Summary: {report.checks} checks, {report.failed} failed, {report.warnings} warnings; dependency checks blocked.")
         return 3
     catalog, meta = catalogs[0], metas[0]
+    catalog_content_check(report, catalog)
     revision = meta["corpus-revision"]
     errors = []
     try:
@@ -335,7 +405,7 @@ def main():
     except ValueError as exc:
         errors.append(str(exc))
     report.check("git commit and tag", 0 if errors else 2, 2, errors)
-    for entries, label, expected in ((catalog["cards"], "git card hashes", 17), ([dict(catalog["principles"], source_sha256=meta["principles-sha256"])], "git Principles hash", 1)):
+    for entries, label, expected in ((catalog["cards"], "git card hashes", CARD_COUNT), ([dict(catalog["principles"], source_sha256=meta["principles-sha256"])], "git Principles hash", 1)):
         ok, errors = 0, []
         for entry in entries:
             try:
@@ -364,7 +434,7 @@ def main():
         errors.extend(str(path.relative_to(ROOT)) + ": unknown id " + cid for cid in sorted(mentioned - ids))
     report.check("card ids", len(found & ids), len(ids), errors)
     entries = catalog["cards"] + [catalog["principles"]]
-    report.check("pinned source URLs", sum(loader.valid_source_url(e["source_url"], revision) for e in entries), 18)
+    report.check("pinned source URLs", sum(loader.valid_source_url(e["source_url"], revision) for e in entries), CARD_COUNT + 1)
     errors = []
     for path in files:
         text = path.read_text(encoding="utf-8")
@@ -382,14 +452,10 @@ def main():
     expected_prefix = catalog["principles"]["source_url"] + "#"
     questions = re.findall(r"^- (.+)$", checklist, re.M)
     good = sum(any(expected_prefix + a + ")" in q for a in anchors) for q in questions)
-    report.check("checklist pinned anchors", good, 18)
+    report.check("checklist pinned anchors", good, CHECKLIST_COUNT)
     fixture_checks(report)
     helper_checks(report)
-    expected_tests = unittest.defaultTestLoader.discover(str(ROOT / "skills/tests")).countTestCases()
-    result = run([sys.executable, "-m", "unittest", "discover", "-s", "skills/tests"])
-    match = re.search(r"Ran (\d+) tests?", result.stderr)
-    count = int(match[1]) if match else 0
-    report.check("unit tests", count, expected_tests if expected_tests else 1, [] if result.returncode == 0 and count else [result.stderr + result.stdout])
+    unit_test_check(report)
     reference_check(report, args.skills_ref)
     if args.links:
         link_checks(report, files, catalog, meta)
