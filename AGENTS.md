@@ -155,7 +155,9 @@ This is a local notes repo, not a security harness. Keep verification a lightwei
 
 - Verify: `python3 -m research_tools verify`
 - Verify including scout artifact links: `python3 -m research_tools verify --include-scout-links`
-- Link liveness confirms arXiv abs and pdf links by id through the export API in batches, with delays fixed in code. HTTP 429, or 406 from arXiv, is throttled rather than dead and stops requests to that host; any export API failure stops all arXiv checks. A stop fails the check whatever is confirmed: rerun later, never retry in a loop.
+- Verify including triage links: `python3 -m research_tools verify --include-triage-links`
+- Link liveness covers the canonical docs, README, AGENTS, synthesis, and reviewed notes by default. It reports the counts of excluded triage and scout files.
+- arXiv abs and pdf links are confirmed by id via OAI-PMH GetRecord, one request per id at the scout's fixed 10-second interval. GetRecord reports progress on stderr. An `idDoesNotExist` response marks the id's links dead and allows a dated manual confirmation. Other OAI errors, HTTP errors, and transport failures stop the remaining arXiv checks. HTTP 429, or HTTP 406 from arXiv, on a page check stops requests to that host. Both are labeled throttled. A stop fails link liveness whatever is confirmed. Rerun later, never retry in a loop.
 - Scout: `python3 -m research_tools scout --dry-run`
 - Scout exact window: `python3 -m research_tools scout --start-date 2026-05-30 --end-date 2026-06-02`
 - Pattern lint: `python3 ai-design-patterns/scripts/lint_patterns.py`

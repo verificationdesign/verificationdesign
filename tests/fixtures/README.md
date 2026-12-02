@@ -70,3 +70,20 @@ The output contains all three fixture candidates. The permanent test compares
 new command output bytes to this captured output, without regenerating it.
 The synthetic marine profile also supplies ordered digest heuristics; tests
 reverse overlapping entries to check first-match precedence.
+
+## OAI GetRecord fixtures, 2026-12-02
+
+`getrecord-arxivraw-2309.11495.xml` and `getrecord-missing-id.xml` are unchanged
+captures from the arXiv OAI-PMH GetRecord endpoint on 2026-12-02 with metadataPrefix
+`arXivRaw`. The existing-id response (12:49:38 UTC) lists v1 and v2 for
+`oai:arXiv.org:2309.11495`. The missing-id response (12:49:48 UTC) returns
+`idDoesNotExist` for `oai:arXiv.org:9912.99999`. Offline tests substitute
+requested identifiers when reusing the captures for other ids. HTTP errors,
+timeouts, and the alternate OAI error code are synthetic.
+
+The legacy-id tests use two unchanged arXivRaw GetRecord captures. The
+`getrecord-arxivraw-hep-th-9901001.xml` response (2026-11-26 16:41:31 UTC)
+lists v1 through v3 for `hep-th/9901001`. The
+`getrecord-arxivraw-math.AG-0101002.xml` response (2026-12-02 13:19:56 UTC)
+lists v1 and returns `math/0101002` in both identifier fields for the request
+for `math.AG/0101002`.

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import http.client
 import json
 import os
 import re
@@ -19,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-from research_tools.arxiv_oai import MIN_DELAY_SECONDS
+from research_tools.arxiv_oai import HTTPStatusError, MIN_DELAY_SECONDS, OAIClient, OAI_NS
 from research_tools.profile import Profile, load_profile
 from research_tools import records, scout
 
@@ -43,14 +44,11 @@ LEGACY_BASELINE = 13
 
 USER_AGENT = "ai-research-verify/1.0"
 # abs and pdf pages exist exactly when the id does, so they are confirmed through the
-# export API in batches instead of one page request per URL. Other arxiv.org paths
+# OAI-PMH once per distinct id. Other arxiv.org paths
 # (html renderings) are not implied by the id and stay on the page check.
 ARXIV_ID = r"(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})(?:v([1-9]\d*))?"
 ARXIV_ID_URL_RE = re.compile(rf"^https?://(?:www\.)?arxiv\.org/(?:abs/{ARXIV_ID}|pdf/{ARXIV_ID}(?:\.pdf)?)/?$")
-ARXIV_ENTRY_ID_RE = re.compile(rf"/abs/{ARXIV_ID}$")
-ARXIV_API_URL = "https://export.arxiv.org/api/query"
-ARXIV_API_BATCH = 100
-ATOM_NS = "{http://www.w3.org/2005/Atom}"
+ARXIV_RAW_NS = "{http://arxiv.org/OAI/arXivRaw/}"
 # Delays are fixed in code, like the scout's: arXiv hosts get the scout's floor.
 HOST_DELAY_SECONDS = 3.0
 
@@ -124,7 +122,7 @@ def is_arxiv_host(host: str) -> bool:
 
 
 def pace_key(host: str) -> str:
-    """arXiv hosts share one pace and one stop: the export API and the site are one service."""
+    """arXiv hosts share one pace and one stop: OAI-PMH and the site are one service."""
     return "arxiv.org" if is_arxiv_host(host) else host
 
 
@@ -143,62 +141,73 @@ def stop_label(status: str, host: str, retry: str | None) -> str:
     return status + (f", Retry-After {retry}" if retry else "")
 
 
-def arxiv_ids_present(ids: list[str], fetch) -> dict[str, int]:
-    """One export API request; maps each listed base id to the highest version listed."""
-    query = urllib.parse.urlencode({"id_list": ",".join(ids), "max_results": len(ids)}, safe=",/")
-    request = urllib.request.Request(f"{ARXIV_API_URL}?{query}", headers={"User-Agent": USER_AGENT})
-    with fetch(request, timeout=60) as response:
-        if response.status != 200:
-            raise urllib.error.HTTPError(request.full_url, response.status, "", getattr(response, "headers", None), None)
-        feed = ET.fromstring(response.read())
-    if feed.tag != f"{ATOM_NS}feed":
-        raise ValueError(f"unexpected API response root {feed.tag}")
-    present: dict[str, int] = {}
-    for entry in feed.iter(f"{ATOM_NS}entry"):
-        entry_id = (entry.findtext(f"{ATOM_NS}id") or "").strip()
-        if "/api/errors" in entry_id:
-            raise ValueError("API error entry: " + " ".join((entry.findtext(f"{ATOM_NS}summary") or entry_id).split()))
-        match = ARXIV_ENTRY_ID_RE.search(entry_id)
-        if match:
-            present[match.group(1)] = max(present.get(match.group(1), 0), int(match.group(2) or 0))
-    return present
+def arxiv_record_version(client: OAIClient, arxiv_id: str) -> int | None:
+    """Return the highest version, or None for an OAI idDoesNotExist response."""
+    identifier = f"oai:arXiv.org:{arxiv_id}"
+    payload = client.get({"verb": "GetRecord", "identifier": identifier, "metadataPrefix": "arXivRaw"})
+    root = ET.fromstring(payload)
+    if root.tag != f"{OAI_NS}OAI-PMH":
+        raise ValueError(f"unexpected OAI response root {root.tag}")
+    errors = root.findall(f"{OAI_NS}error")
+    if errors:
+        if root.find(f"{OAI_NS}GetRecord") is not None:
+            raise ValueError("OAI response contains both error and GetRecord")
+        if all(error.get("code") == "idDoesNotExist" for error in errors):
+            return None
+        raise ValueError(", ".join(f"OAI {error.get('code')}: {error.text or ''}" for error in errors))
+    record = root.find(f"{OAI_NS}GetRecord/{OAI_NS}record")
+    if record is None:
+        raise ValueError(f"missing GetRecord response for {identifier}")
+    header = record.find(f"{OAI_NS}header")
+    normalized_id = re.sub(r"\.[A-Z]{2}/", "/", arxiv_id)
+    expected_ids = {arxiv_id, normalized_id}
+    expected_identifiers = {f"oai:arXiv.org:{value}" for value in expected_ids}
+    if header is None or header.findtext(f"{OAI_NS}identifier") not in expected_identifiers:
+        raise ValueError(f"mismatched header identifier for {identifier}")
+    if header.get("status") == "deleted":
+        raise ValueError(f"deleted GetRecord response for {identifier}")
+    metadata = record.find(f"{OAI_NS}metadata/{ARXIV_RAW_NS}arXivRaw")
+    if metadata is None:
+        raise ValueError(f"missing arXivRaw metadata for {identifier}")
+    if metadata.findtext(f"{ARXIV_RAW_NS}id", "").strip() not in expected_ids:
+        raise ValueError(f"mismatched arXivRaw id for {identifier}")
+    versions = []
+    for element in metadata.findall(f"{ARXIV_RAW_NS}version"):
+        version = element.get("version", "")
+        if not re.fullmatch(r"v[1-9][0-9]*", version):
+            raise ValueError(f"invalid arXivRaw version {version!r} for {identifier}")
+        versions.append(int(version[1:]))
+    if not versions:
+        raise ValueError(f"missing arXivRaw versions for {identifier}")
+    return max(versions)
 
 
-def check_arxiv_ids(urls: list[str], fetch, sleep) -> tuple[dict[str, str], list[str], str | None, int, int]:
-    """Confirm arXiv abs/pdf URLs by id. Returns (dead, unchecked, stop reason, ids, requests made).
-
-    Any API failure stops the arXiv portion at once: no retry, the rest is left unchecked.
-    Ids are always requested unversioned, which lists the latest version. A pinned version
-    passes when it is no later than that, since versions are sequential.
-    """
+def check_arxiv_ids(urls: list[str], client: OAIClient) -> tuple[dict[str, str], list[str], str | None, int, int]:
+    """Return dead URLs, unchecked URLs, stop reason, id count and request count."""
     by_id: dict[str, list[tuple[str, int]]] = {}
     for url in urls:
         groups = [g for g in ARXIV_ID_URL_RE.match(url).groups() if g is not None]
         by_id.setdefault(groups[0], []).append((url, int(groups[1]) if len(groups) > 1 else 0))
     ids = sorted(by_id)
     dead: dict[str, str] = {}
-    requests_made = 0
-    for start in range(0, len(ids), ARXIV_API_BATCH):
-        batch = ids[start:start + ARXIV_API_BATCH]
-        if requests_made:
-            sleep(MIN_DELAY_SECONDS)
-        requests_made += 1
+    for index, arxiv_id in enumerate(ids):
+        print(f"arXiv GetRecord {index + 1}/{len(ids)}: {arxiv_id}", file=sys.stderr, flush=True)
         try:
-            present = arxiv_ids_present(batch, fetch)
-        except Exception as exc:  # noqa: BLE001
-            if isinstance(exc, urllib.error.HTTPError):
-                status = stop_label(f"HTTP {exc.code}", "export.arxiv.org", retry_after(exc))
+            latest = arxiv_record_version(client, arxiv_id)
+        except (HTTPStatusError, OSError, http.client.HTTPException, ET.ParseError, LookupError, ValueError) as exc:
+            if isinstance(exc, HTTPStatusError):
+                retry = exc.headers.get("Retry-After") if exc.headers else None
+                status = stop_label(f"HTTP {exc.status}", "arxiv.org", retry)
             else:
                 status = str(exc) or type(exc).__name__
-            unchecked = [url for arxiv_id in ids[start:] for url, _version in by_id[arxiv_id]]
-            return dead, unchecked, f"arXiv export API -> {status}", len(ids), requests_made
-        for arxiv_id in batch:
-            for url, version in by_id[arxiv_id]:
-                if arxiv_id not in present:
-                    dead[url] = "not listed by the arXiv export API"
-                elif version > present[arxiv_id]:
-                    dead[url] = f"version not listed by the arXiv export API (listed v{present[arxiv_id]})"
-    return dead, [], None, len(ids), requests_made
+            unchecked = [url for remaining_id in ids[index:] for url, _ in by_id[remaining_id]]
+            return dead, unchecked, f"arXiv OAI-PMH -> {status}", len(ids), index + 1
+        for url, version in by_id[arxiv_id]:
+            if latest is None:
+                dead[url] = "not found by arXiv OAI-PMH"
+            elif version > latest:
+                dead[url] = f"version not listed by arXiv OAI-PMH (highest listed v{latest})"
+    return dead, [], None, len(ids), len(ids)
 
 
 def load_link_confirmations(link_confirmations: Path) -> dict[str, str]:
@@ -220,7 +229,8 @@ def load_link_confirmations(link_confirmations: Path) -> dict[str, str]:
     return confirmations
 
 
-def check_links(paths: list[Path], link_confirmations: Path, fetch=None, sleep=None) -> Check:
+def check_links(paths: list[Path], link_confirmations: Path, fetch=None, sleep=None, *,
+                oai_transport=None, monotonic=time.monotonic, excluded_scope=()) -> Check:
     fetch = urllib.request.urlopen if fetch is None else fetch
     sleep = time.sleep if sleep is None else sleep
     urls: list[str] = []
@@ -229,9 +239,14 @@ def check_links(paths: list[Path], link_confirmations: Path, fetch=None, sleep=N
     unique = sorted(set(urls))
     confirmations = load_link_confirmations(link_confirmations)
     arxiv_urls = [url for url in unique if ARXIV_ID_URL_RE.match(url)]
-    dead, unchecked, stop_reason, arxiv_ids, api_requests = check_arxiv_ids(arxiv_urls, fetch, sleep)
+    client = OAIClient(MIN_DELAY_SECONDS, 60, transport=oai_transport, monotonic=monotonic,
+                       sleep=sleep, preserve_error_status=True)
+    try:
+        dead, unchecked, stop_reason, arxiv_ids, requests = check_arxiv_ids(arxiv_urls, client)
+    finally:
+        client.close()
     stops = [stop_reason] if stop_reason else []
-    visited = {"arxiv.org"} if api_requests else set()
+    visited = {"arxiv.org"} if requests else set()
     stopped = {"arxiv.org"} if stop_reason else set()
     for url in unique:
         if ARXIV_ID_URL_RE.match(url):
@@ -258,9 +273,11 @@ def check_links(paths: list[Path], link_confirmations: Path, fetch=None, sleep=N
     manually_confirmed = sum(1 for url in dead if url in confirmations)
     failures = [f"{url} -> {status}" for url, status in sorted(dead.items()) if url not in confirmations]
     observed = (
-        f"{len(unique)} unique URLs; {len(arxiv_urls)} arXiv URLs as {arxiv_ids} ids via {api_requests} API requests; "
+        f"{len(unique)} unique URLs; {len(arxiv_urls)} arXiv URLs as {arxiv_ids} ids via {requests} OAI GetRecord requests; "
         f"{manually_confirmed} manually confirmed; {len(failures)} dead; {len(unchecked)} not checked"
     )
+    if excluded_scope:
+        observed += "; excluded " + ", ".join(excluded_scope)
     if stops:
         failures.append(
             f"{'; '.join(stops)}: {len(unchecked)} URLs not checked. "
@@ -733,7 +750,8 @@ def check_principles(path: Path, profile: Profile) -> Check:
 
 
 def run(root: Path, profile: Profile, *, skip_links: bool, include_scout_links: bool,
-        base_ref: str, fetch=None, sleep=None, profile_path: Path | None = None) -> list[Check]:
+        base_ref: str, include_triage_links: bool = False, fetch=None, sleep=None,
+        oai_transport=None, monotonic=time.monotonic, profile_path: Path | None = None) -> list[Check]:
     if profile_path is None:
         profile_path = root / "research/scouts/config.json"
     docs = [root / path for path in profile.canonical_docs]
@@ -756,10 +774,19 @@ def run(root: Path, profile: Profile, *, skip_links: bool, include_scout_links: 
         check_principles(docs[0], profile),
     ]
     if not skip_links:
-        link_paths = paths + [root / "research/synthesis.md"] + sorted(review_dir.glob("*.md")) + sorted(triage_dir.rglob("*.md"))
-        if include_scout_links:
-            link_paths += sorted(scout_dir.glob("*.md"))
-        checks.insert(0, check_links(link_paths, root / "research/link-confirmations.txt", fetch, sleep))
+        link_paths = paths + [root / "research/synthesis.md"] + sorted(review_dir.glob("*.md"))
+        excluded_scope = []
+        for include, name, optional_paths in (
+            (include_triage_links, "triage", sorted(triage_dir.rglob("*.md"))),
+            (include_scout_links, "scout", sorted(scout_dir.glob("*.md"))),
+        ):
+            if include:
+                link_paths.extend(optional_paths)
+            else:
+                excluded_scope.append(f"{len(optional_paths)} {name} files")
+        checks.insert(0, check_links(link_paths, root / "research/link-confirmations.txt", fetch, sleep,
+                                     oai_transport=oai_transport, monotonic=monotonic,
+                                     excluded_scope=excluded_scope))
     return checks
 
 
@@ -767,6 +794,7 @@ def _arguments(parser):
     root = Path(__file__).resolve().parents[1]
     parser.add_argument("--skip-links", action="store_true", help="skip network link liveness checks")
     parser.add_argument("--include-scout-links", action="store_true", help="include research/scouts/*.md in link checks")
+    parser.add_argument("--include-triage-links", action="store_true", help="include Markdown files under research/triage in link checks")
     parser.add_argument("--base-ref", default=os.environ.get("VERIFY_BASE_REF", "HEAD"), help="git base ref for append-only diff (default: HEAD or VERIFY_BASE_REF)")
     parser.add_argument("--profile", type=Path, default=root / "research/scouts/config.json")
     parser.set_defaults(run=_execute)
@@ -779,7 +807,8 @@ def register(subparsers):
 def _execute(args) -> int:
     root = Path(__file__).resolve().parents[1]
     checks = run(root, load_profile(args.profile), skip_links=args.skip_links,
-                 include_scout_links=args.include_scout_links, base_ref=args.base_ref,
+                 include_scout_links=args.include_scout_links, include_triage_links=args.include_triage_links,
+                 base_ref=args.base_ref,
                  profile_path=args.profile)
     failed = False
     for check in checks:

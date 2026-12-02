@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/" 
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+    <responseDate>2026-12-02T13:19:56Z</responseDate>
+                <request verb="GetRecord" identifier="oai:arXiv.org:math.AG/0101002" metadataPrefix="arXivRaw">http://oaipmh.arxiv.org/oai</request>
+
+
+    <GetRecord>
+                <record>
+                <header>
+        <identifier>oai:arXiv.org:math/0101002</identifier>
+        <datestamp>2005-09-17</datestamp>
+            <setSpec>math:math:CO</setSpec>
+    </header>
+
+            <metadata>
+                        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXivRaw/ https://oaipmh.arxiv.org/OAI/arXivRaw.xsd">
+        <id>math/0101002</id>
+        <submitter>Nicolau C. Saldanha</submitter>
+            <version version="v1">
+                <date>Sat, 30 Dec 2000 14:01:53 GMT</date>
+                <size>19kb</size>
+            </version>
+        <title>Singular polynomials of generalized Kasteleyn matrices</title>
+        <authors>Nicolau C. Saldanha</authors>
+        <categories>math.CO</categories>
+            <comments>15 pages, 4 figures</comments>
+            <msc-class>05B45</msc-class>
+            <journal-ref>Journal of Algebraic Combinatorics, 16(2): 195-207; Sep 2002</journal-ref>
+            <abstract>  Kasteleyn counted the number of domino tilings of a rectangle by considering a mutation of the adjacency matrix: a Kasteleyn matrix K. In this paper we present a generalization of Kasteleyn matrices and a combinatorial interpretation for the coefficients of the characteristic polynomial of KK^\ast (which we call the singular polynomial), where K is a generalized Kasteleyn matrix for a planar bipartite graph. We also present a q-version of these ideas and a few results concerning tilings of special regions such as rectangles.</abstract>
+    </arXivRaw>
+
+            </metadata>
+        </record>
+
+    </GetRecord>
+</OAI-PMH>

@@ -2,11 +2,12 @@
 
 import contextlib
 import datetime as dt
+import http.client
 import io
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import urllib.parse
 import xml.etree.ElementTree as ET
 
@@ -86,6 +87,32 @@ class OAITests(unittest.TestCase):
         """Removing the default HTTPS transport makes the live-access guard stop tripping."""
         with self.assertRaisesRegex(AssertionError, "live OAI access"):
             oai.OAIClient(10, 60).get({"verb": "ListRecords"})
+
+    def test_getrecord_preserves_throttle_when_read_fails(self):
+        for status, failure in ((429, TimeoutError), (406, http.client.IncompleteRead)):
+            with self.subTest(status=status), patch("http.client.HTTPSConnection") as factory:
+                connection = factory.return_value
+                error = failure(b"") if failure is http.client.IncompleteRead else failure("read timed out")
+                headers = {"Retry-After": "120"}
+                connection.getresponse.return_value = SimpleNamespace(
+                    status=status, reason="Throttled", headers=headers, read=Mock(side_effect=error))
+                client = oai.OAIClient(10, 60, preserve_error_status=True)
+                with self.assertRaises(oai.HTTPStatusError) as caught:
+                    client.get({"verb": "GetRecord"})
+                self.assertEqual(caught.exception.status, status)
+                self.assertEqual(caught.exception.headers, headers)
+                connection.close.assert_called_once()
+
+    def test_body_read_failure_still_propagates_for_scout_and_success_status(self):
+        for status, preserve in ((429, False), (200, True)):
+            with self.subTest(status=status), patch("http.client.HTTPSConnection") as factory:
+                connection = factory.return_value
+                connection.getresponse.return_value = SimpleNamespace(
+                    status=status, reason="", headers={}, read=Mock(side_effect=TimeoutError("read timed out")))
+                client = oai.OAIClient(10, 60, preserve_error_status=preserve)
+                with self.assertRaisesRegex(TimeoutError, "read timed out"):
+                    client.get({"verb": "GetRecord" if preserve else "ListRecords"})
+                connection.close.assert_called_once()
 
     def test_default_transport_request_shape(self):
         """Removing the ALPN pin, the Accept header, or skip_accept_encoding changes the

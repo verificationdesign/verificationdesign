@@ -1,6 +1,9 @@
 """Verifier checks against isolated, committed, substitute-topic repositories."""
 
 from dataclasses import replace
+from contextlib import redirect_stderr, redirect_stdout
+import http.client
+from io import StringIO
 import json
 from pathlib import Path
 import shutil
@@ -10,8 +13,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from research_tools.arxiv_oai import OAI_PATH, REQUEST_HEADERS
 from research_tools.profile import load_profile
 from research_tools import verify
+from research_tools.__main__ import main
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -60,7 +65,8 @@ class VerifyTests(unittest.TestCase):
     def run_checks(self, **kwargs):
         options = dict(skip_links=True, include_scout_links=False, base_ref="HEAD")
         options.update(kwargs)
-        with patch("urllib.request.urlopen", side_effect=AssertionError("live access")):
+        with (patch("urllib.request.urlopen", side_effect=AssertionError("live access")),
+              patch("http.client.HTTPSConnection", side_effect=AssertionError("live OAI access"))):
             return verify.run(self.root, self.profile, **options)
 
     def edit(self, path, before, after):
@@ -81,7 +87,8 @@ class VerifyTests(unittest.TestCase):
         raw["keyword_groups"] = {}
         custom.write_text(json.dumps(raw))
         self.assertTrue(all(c.ok for c in self.run_checks()), "default profile must still pass")
-        with patch("urllib.request.urlopen", side_effect=AssertionError("live access")):
+        with (patch("urllib.request.urlopen", side_effect=AssertionError("live access")),
+              patch("http.client.HTTPSConnection", side_effect=AssertionError("live OAI access"))):
             checks = verify.run(self.root, load_profile(custom), skip_links=True,
                                 include_scout_links=False, base_ref="HEAD", profile_path=custom)
         failed = [c for c in checks if not c.ok]
@@ -192,151 +199,225 @@ class VerifyTests(unittest.TestCase):
         self.profile = replace(self.profile, principles={"a": "Seasonal sampling"})
         self.assert_failure("principles match canonical doc", "count observed 3, expected 1")
 
-    def link_fakes(self, missing=(), api_status=None, api_body=None, page_status=None, retry_after=None):
-        """Fake fetch and sleep sharing one event trace.
-
-        The export API lists every requested id except `missing`, each at version 2. Ids must
-        arrive unversioned: live API behavior for a pinned id is unverified, so the checker
-        never relies on it. `api_status` maps a 1-based API request number to an HTTP error status.
-        """
+    def link_fakes(self, missing=(), oai_errors=None, oai_body=None,
+                   oai_records=None, page_status=None, retry_after=None):
         events = []
-        api_status, page_status = api_status or {}, page_status or {}
+        oai_errors, page_status = oai_errors or {}, page_status or {}
         headers = {"Retry-After": retry_after} if retry_after else {}
+        existing = (FIXTURES / "getrecord-arxivraw-2309.11495.xml").read_bytes()
+        absent = (FIXTURES / "getrecord-missing-id.xml").read_bytes()
+        now = 0.0
+
         class Response:
-            def __init__(self, status, body=b""): self.status, self.body = status, body
-            def __enter__(self): return self
-            def __exit__(self, *args): pass
-            def read(self): return self.body
-        def http_error(url, status):
-            error = verify.urllib.error.HTTPError(url, status, "", headers, None)
-            self.addCleanup(error.close)
-            return error
+            def __init__(self, status):
+                self.status = status
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+        def transport(path, request_headers):
+            parsed = verify.urllib.parse.urlsplit(path)
+            self.assertEqual(parsed.path, OAI_PATH)
+            self.assertEqual(request_headers, REQUEST_HEADERS)
+            query = verify.urllib.parse.parse_qs(parsed.query)
+            identifier, = query["identifier"]
+            self.assertTrue(identifier.startswith("oai:arXiv.org:"))
+            arxiv_id = identifier.removeprefix("oai:arXiv.org:")
+            self.assertNotRegex(arxiv_id, r"v\d+$")
+            self.assertEqual(query, {"verb": ["GetRecord"], "identifier": [identifier],
+                                     "metadataPrefix": ["arXivRaw"]})
+            events.append(("OAI", arxiv_id))
+            if arxiv_id in oai_errors:
+                error = oai_errors[arxiv_id]
+                if isinstance(error, Exception):
+                    raise error
+                return error, "", headers, b""
+            if oai_records and arxiv_id in oai_records:
+                return 200, "", {}, oai_records[arxiv_id]
+            if oai_body is not None:
+                return 200, "", {}, oai_body
+            if arxiv_id in missing:
+                return 200, "", {}, absent.replace(b"9912.99999", arxiv_id.encode())
+            return 200, "", {}, existing.replace(b"2309.11495", arxiv_id.encode())
+
         def fetch(request, timeout):
-            url = request.full_url
-            if url.startswith(verify.ARXIV_API_URL):
-                self.assertEqual(timeout, 60)
-                query = verify.urllib.parse.parse_qs(verify.urllib.parse.urlsplit(url).query)
-                ids = query["id_list"][0].split(",")
-                self.assertEqual(query["max_results"], [str(len(ids))])
-                events.append(("API", ids))
-                number = sum(1 for kind, _ in events if kind == "API")
-                if number in api_status:
-                    raise http_error(url, api_status[number])
-                if api_body is not None:
-                    return Response(200, api_body)
-                for requested in ids:
-                    self.assertNotRegex(requested, r"v\d+$")
-                entries = "".join(f"<entry><id>http://arxiv.org/abs/{i}v2</id></entry>" for i in ids if i not in missing)
-                return Response(200, f'<feed xmlns="http://www.w3.org/2005/Atom"><id>q</id>{entries}</feed>'.encode())
             self.assertEqual(timeout, 15)
+            url = request.full_url
             events.append((request.get_method(), url))
             status = page_status.get((request.get_method(), url), page_status.get(url, 200))
             if status >= 400:
-                raise http_error(url, status)
+                error = verify.urllib.error.HTTPError(url, status, "", headers, None)
+                self.addCleanup(error.close)
+                raise error
             return Response(status)
-        return fetch, (lambda seconds: events.append(("sleep", seconds))), events
 
-    def links(self, **fakes):
-        fetch, sleep, events = self.link_fakes(**fakes)
-        checks = self.run_checks(skip_links=False, fetch=fetch, sleep=sleep)
+        def sleep(seconds):
+            nonlocal now
+            now += seconds
+            events.append(("sleep", seconds))
+
+        return dict(fetch=fetch, sleep=sleep, oai_transport=transport, monotonic=lambda: now), events
+
+    def links(self, *, include_triage_links=False, **fakes):
+        options, events = self.link_fakes(**fakes)
+        with redirect_stderr(StringIO()) as progress:
+            checks = self.run_checks(skip_links=False, include_triage_links=include_triage_links, **options)
         self.assertEqual([c.name for c in checks if not c.ok], [] if checks[0].ok else ["link liveness"])
+        self.assertEqual([line.rsplit(": ", 1)[1] for line in progress.getvalue().splitlines()],
+                         [value for kind, value in events if kind == "OAI"])
         return checks[0], events
+
+    def oai_events(self, *ids):
+        events = []
+        for arxiv_id in ids:
+            if events:
+                events.append(("sleep", 10.0))
+            events.append(("OAI", arxiv_id))
+        return events
 
     def write_links(self, urls):
         (self.root / "README.md").write_text("\n".join(f"- <{url}>" for url in urls) + "\n")
 
     STOP = " This is a stop, not a dead link: rerun later, do not retry now."
-    FIXTURE_IDS = ["2601.00001", "2601.00002", "2605.29277", "2605.29711", "2605.30244"]
+    FIXTURE_IDS = ["2601.00001", "2601.00002"]
+    EXCLUDED = "; excluded 1 triage files, 0 scout files"
 
-    def test_links(self):
+    def test_links_default_scope_excludes_triage(self):
         check, events = self.links()
         self.assertTrue(check.ok, check)
-        # Five arXiv abs URLs cost one export API request and no arxiv.org page request.
-        self.assertEqual(events, [("API", self.FIXTURE_IDS)])
-        self.assertEqual(check.observed, "5 unique URLs; 5 arXiv URLs as 5 ids via 1 API requests; 0 manually confirmed; 0 dead; 0 not checked")
+        self.assertEqual(events, self.oai_events(*self.FIXTURE_IDS))
+        self.assertEqual(check.observed, "2 unique URLs; 2 arXiv URLs as 2 ids via 2 OAI GetRecord requests; "
+                         "0 manually confirmed; 0 dead; 0 not checked" + self.EXCLUDED)
+
+    def test_links_triage_flag_includes_nested_markdown(self):
+        nested = self.root / "research/triage/digests"
+        nested.mkdir()
+        (nested / "sample.md").write_text("<https://arxiv.org/abs/2605.99999>\n")
+        check, events = self.links(include_triage_links=True)
+        self.assertTrue(check.ok, check)
+        self.assertEqual(events, self.oai_events(*self.FIXTURE_IDS,
+                                                "2605.29277", "2605.29711", "2605.30244", "2605.99999"))
+        self.assertTrue(check.observed.endswith("; excluded 0 scout files"), check.observed)
+
+    def test_links_missing_id_can_be_manually_confirmed(self):
         check, events = self.links(missing={"2601.00001"})
-        self.assertEqual(check.details, [URLS[0] + " -> not listed by the arXiv export API"])
-        # A confirmation is consulted only after the check fails, so confirmed URLs are still re-tested.
+        self.assertEqual(check.details, [URLS[0] + " -> not found by arXiv OAI-PMH"])
+        self.assertEqual(events, self.oai_events(*self.FIXTURE_IDS))
         (self.root / "research/link-confirmations.txt").write_text(f"2026-09-11 {URLS[0]} -- Checked manually\n")
         check, events = self.links(missing={"2601.00001"})
-        self.assertEqual(events, [("API", self.FIXTURE_IDS)])
         self.assertTrue(check.ok, check)
-        self.assertEqual(check.observed, "5 unique URLs; 5 arXiv URLs as 5 ids via 1 API requests; 1 manually confirmed; 0 dead; 0 not checked")
-        check, events = self.links()
-        self.assertEqual(check.observed, "5 unique URLs; 5 arXiv URLs as 5 ids via 1 API requests; 0 manually confirmed; 0 dead; 0 not checked")
-
-    def test_links_arxiv_batches(self):
-        ids = [f"2602.{n:05d}" for n in range(1, 253)]
-        self.write_links([f"https://arxiv.org/abs/{i}" for i in ids])
-        check, events = self.links()
-        self.assertTrue(check.ok, check)
-        # 252 README ids plus the five fixture ids: batches of 100, 100 and 57, the scout's
-        # ten seconds between them and none before the first.
-        self.assertEqual([len(e[1]) if e[0] == "API" else e for e in events], [100, ("sleep", 10.0), 100, ("sleep", 10.0), 57])
+        self.assertEqual(events, self.oai_events(*self.FIXTURE_IDS))
+        self.assertIn("1 manually confirmed; 0 dead; 0 not checked", check.observed)
 
     def test_links_arxiv_url_shapes_and_versions(self):
         self.write_links([
-            "https://arxiv.org/abs/2602.00001", "https://arxiv.org/pdf/2602.00001v1",
-            "https://www.arxiv.org/pdf/2602.00002v2.pdf", "https://arxiv.org/abs/2602.00002v1/",
-            "https://arxiv.org/abs/2602.00003v1", "https://arxiv.org/abs/2602.00003v9",  # v9 does not exist, v1 does
-            "https://arxiv.org/abs/cs/0101001v1", "https://arxiv.org/pdf/math.AG/0101002",  # legacy ids
-            "https://arxiv.org/abs/2602.00004.pdf", "https://arxiv.org/abs/2602.00005?context=cs",  # not id URLs
-            "https://arxiv.org/abs/2602.00006v0",  # versions start at 1, so this is not an id URL either
+            "https://arxiv.org/abs/2309.11495", "https://arxiv.org/pdf/2309.11495v1",
+            "https://www.arxiv.org/pdf/2309.11495v2.pdf", "https://arxiv.org/abs/2309.11495v3/",
+            "https://arxiv.org/abs/hep-th/9901001v3", "https://arxiv.org/pdf/math.AG/0101002v1",
+            "https://arxiv.org/abs/2602.00004.pdf", "https://arxiv.org/abs/2602.00005?context=cs",
+            "https://arxiv.org/abs/2602.00006v0",
         ])
-        check, events = self.links()
-        self.assertEqual(events, [
-            ("API", sorted(self.FIXTURE_IDS + ["2602.00001", "2602.00002", "2602.00003", "cs/0101001", "math.AG/0101002"])),
-            # Shapes the id pattern rejects fall through to the paced page check; none is dropped.
+        check, events = self.links(oai_records={
+            "hep-th/9901001": (FIXTURES / "getrecord-arxivraw-hep-th-9901001.xml").read_bytes(),
+            "math.AG/0101002": (FIXTURES / "getrecord-arxivraw-math.AG-0101002.xml").read_bytes(),
+        })
+        self.assertEqual(events, self.oai_events("2309.11495", *self.FIXTURE_IDS, "hep-th/9901001", "math.AG/0101002") + [
             ("sleep", 10.0), ("HEAD", "https://arxiv.org/abs/2602.00004.pdf"),
             ("sleep", 10.0), ("HEAD", "https://arxiv.org/abs/2602.00005?context=cs"),
             ("sleep", 10.0), ("HEAD", "https://arxiv.org/abs/2602.00006v0"),
         ])
-        self.assertEqual(check.details, ["https://arxiv.org/abs/2602.00003v9 -> version not listed by the arXiv export API (listed v2)"])
-        self.assertEqual(check.observed, "16 unique URLs; 13 arXiv URLs as 10 ids via 1 API requests; 0 manually confirmed; 1 dead; 0 not checked")
+        self.assertEqual(check.details, ["https://arxiv.org/abs/2309.11495v3/"
+                                         " -> version not listed by arXiv OAI-PMH (highest listed v2)"])
 
     def test_links_arxiv_highest_listed_version_wins(self):
-        self.write_links(["https://arxiv.org/abs/2602.00001v2", "https://arxiv.org/abs/2602.00001v4"])
-        feed = "".join(f"<entry><id>http://arxiv.org/abs/{i}</id></entry>" for i in ["2602.00001v3", "2602.00001v1"] + [i + "v1" for i in self.FIXTURE_IDS])
-        check, events = self.links(api_body=f'<feed xmlns="http://www.w3.org/2005/Atom">{feed}</feed>'.encode())
-        self.assertEqual(check.details, ["https://arxiv.org/abs/2602.00001v4 -> version not listed by the arXiv export API (listed v3)"])
+        url = "https://arxiv.org/abs/2309.11495"
+        self.write_links([url + "v10", url + "v11"])
+        body = (FIXTURES / "getrecord-arxivraw-2309.11495.xml").read_bytes()
+        body = body.replace(b'version="v1"', b'version="v10"')
+        check, events = self.links(oai_records={"2309.11495": body})
+        self.assertFalse(check.ok)
+        self.assertEqual(events, self.oai_events("2309.11495", *self.FIXTURE_IDS))
+        self.assertEqual(check.details, [url + "v11 -> version not listed by arXiv OAI-PMH (highest listed v10)"])
 
-    def test_links_arxiv_api_failure_stops_all_arxiv_checks(self):
-        self.write_links(["https://arxiv.org/html/2602.00001", "https://export.arxiv.org/abs/x?y", "https://example.org/a"])
-        for status, label in ((429, "HTTP 429 (throttled), Retry-After 120"), (406, "HTTP 406 (throttled), Retry-After 120"), (500, "HTTP 500, Retry-After 120")):
-            check, events = self.links(api_status={1: status}, retry_after="120")
-            # One API request, no retry, no sleep on Retry-After, and no arXiv page request after the stop.
-            self.assertEqual(events, [("API", self.FIXTURE_IDS), ("HEAD", "https://example.org/a")])
-            self.assertEqual(check.observed, "8 unique URLs; 5 arXiv URLs as 5 ids via 1 API requests; 0 manually confirmed; 0 dead; 7 not checked")
-            self.assertEqual(check.details, [f"arXiv export API -> {label}: 7 URLs not checked." + self.STOP])
-        for body, label in ((b"<html>busy</html>", "unexpected API response root html"), (b"not xml", "syntax error: line 1, column 0"),
-                            (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/api/errors#incorrect_id_format_for_x</id>'
-                             b"<summary>incorrect id format for x</summary></entry></feed>", "API error entry: incorrect id format for x")):
-            check, events = self.links(api_body=body)
-            self.assertEqual(events, [("API", self.FIXTURE_IDS), ("HEAD", "https://example.org/a")])
-            self.assertEqual(check.details, [f"arXiv export API -> {label}: 7 URLs not checked." + self.STOP])
+    def assert_arxiv_stop(self, check, events, label):
+        self.assertFalse(check.ok)
+        self.assertEqual(events, [("OAI", "2601.00001"), ("HEAD", "https://example.org/a")])
+        self.assertIn("0 dead; 3 not checked", check.observed)
+        self.assertEqual(len(check.details), 1)
+        self.assertTrue(check.details[0].startswith(f"arXiv OAI-PMH -> {label}"), check.details)
+        self.assertTrue(check.details[0].endswith(": 3 URLs not checked." + self.STOP), check.details)
 
-    def test_links_arxiv_failure_in_a_later_batch(self):
-        self.write_links([f"https://arxiv.org/abs/2602.{n:05d}" for n in range(1, 101)])
-        check, events = self.links(api_status={2: 429}, missing={"2601.00001"})
-        self.assertEqual([e[0] for e in events], ["API", "sleep", "API"])
-        # The first batch's verdicts stand; only the second batch is unchecked.
-        self.assertEqual(check.observed, "105 unique URLs; 105 arXiv URLs as 105 ids via 2 API requests; 0 manually confirmed; 1 dead; 5 not checked")
-        self.assertEqual(check.details, [URLS[0] + " -> not listed by the arXiv export API",
-                                         "arXiv export API -> HTTP 429 (throttled): 5 URLs not checked." + self.STOP])
+    def test_links_arxiv_oai_failure_stops_all_arxiv_checks(self):
+        self.write_links(["https://arxiv.org/html/2602.00001", "https://example.org/a"])
+        for error, label in (
+            (429, "HTTP 429 (throttled), Retry-After 120"),
+            (406, "HTTP 406 (throttled), Retry-After 120"),
+            (503, "HTTP 503, Retry-After 120"),
+            (TimeoutError("timed out"), "timed out"),
+            (http.client.HTTPException("broken response"), "broken response"),
+        ):
+            with self.subTest(error=error):
+                check, events = self.links(oai_errors={"2601.00001": error}, retry_after="120")
+                self.assert_arxiv_stop(check, events, label)
+
+    def test_links_malformed_oai_responses_stop(self):
+        self.write_links(["https://arxiv.org/html/2602.00001", "https://example.org/a"])
+        record = (FIXTURES / "getrecord-arxivraw-2309.11495.xml").read_bytes()
+        record = record.replace(b"2309.11495", b"2601.00001")
+        missing = (FIXTURES / "getrecord-missing-id.xml").read_bytes()
+        error = b'<error code="idDoesNotExist">Absent</error>'
+        for body, label in (
+            (b"not xml", "syntax error"),
+            (b"<html>busy</html>", "unexpected OAI response root html"),
+            (record.replace(b"UTF-8", b"bogus-8"), "unknown encoding"),
+            (missing.replace(b"idDoesNotExist", b"noRecordsMatch"), "OAI noRecordsMatch:"),
+            (missing.replace(b"</OAI-PMH>", b'<error code="badArgument"/> </OAI-PMH>'),
+             "OAI idDoesNotExist:"),
+            (record.replace(b"</OAI-PMH>", error + b"</OAI-PMH>"), "OAI response contains both"),
+            (record.replace(b"<record>", b"<other>").replace(b"</record>", b"</other>"),
+             "missing GetRecord response"),
+            (record.replace(b"<identifier>oai:arXiv.org:2601.00001", b"<identifier>oai:arXiv.org:2601.00009"),
+             "mismatched header identifier"),
+            (record.replace(b"<header>", b'<header status="deleted">'), "deleted GetRecord"),
+            (record.replace(b"<metadata>", b"<other>").replace(b"</metadata>", b"</other>"),
+             "missing arXivRaw metadata"),
+            (record.replace(b"<id>2601.00001</id>", b"<id>2601.00009</id>"), "mismatched arXivRaw id"),
+            (record.replace(b"<version ", b"<other ").replace(b"</version>", b"</other>"),
+             "missing arXivRaw versions"),
+            (record.replace(b'version="v2"', b'version="V2"'), "invalid arXivRaw version"),
+            (record.replace(b'version="v2"', b'version="v0"'), "invalid arXivRaw version"),
+            (record.replace(b' version="v2"', b""), "invalid arXivRaw version"),
+        ):
+            with self.subTest(label=label, body=body[:60]):
+                check, events = self.links(oai_body=body)
+                self.assert_arxiv_stop(check, events, label)
+
+    def test_links_arxiv_failure_after_a_completed_check(self):
+        self.write_links(["https://arxiv.org/abs/2602.00001"])
+        check, events = self.links(oai_errors={"2601.00002": 429}, missing={"2601.00001"})
+        self.assertFalse(check.ok)
+        self.assertIn("1 dead; 2 not checked", check.observed)
+        self.assertEqual(events, self.oai_events(*self.FIXTURE_IDS))
+        self.assertEqual(check.details, [URLS[0] + " -> not found by arXiv OAI-PMH",
+                                         "arXiv OAI-PMH -> HTTP 429 (throttled): 2 URLs not checked." + self.STOP])
 
     def test_links_page_checks_are_paced_and_stop_on_throttle(self):
         pages = ["https://arxiv.org/html/2602.00001", "https://arxiv.org/html/2602.00002", "https://arxiv.org/html/2602.00003",
                  "https://example.org/a", "https://example.org/b", "https://example.org/c"]
         self.write_links(pages)
         check, events = self.links(page_status={pages[1]: 406, pages[4]: 403}, retry_after="30")
-        self.assertEqual(events, [
-            ("API", self.FIXTURE_IDS),
+        self.assertEqual(events, self.oai_events(*self.FIXTURE_IDS) + [
             # html pages are not implied by the id, so they stay on the page check. arXiv hosts
-            # share one pace with the API, and the 406 stops them: the third page is never asked.
+            # share one pace with OAI-PMH, and the 406 stops them: the third page is never asked.
             ("sleep", 10.0), ("HEAD", pages[0]), ("sleep", 10.0), ("HEAD", pages[1]),
             ("HEAD", pages[3]), ("sleep", 3.0), ("HEAD", pages[4]), ("sleep", 3.0), ("GET", pages[4]), ("sleep", 3.0), ("HEAD", pages[5]),
         ])
-        self.assertEqual(check.observed, "11 unique URLs; 5 arXiv URLs as 5 ids via 1 API requests; 0 manually confirmed; 1 dead; 2 not checked")
+        self.assertFalse(check.ok)
+        self.assertEqual(check.observed, "8 unique URLs; 2 arXiv URLs as 2 ids via 2 OAI GetRecord requests; "
+                         "0 manually confirmed; 1 dead; 2 not checked" + self.EXCLUDED)
         self.assertEqual(check.details, [pages[4] + " -> HTTP 403",
                                          "arxiv.org -> HTTP 406 (throttled), Retry-After 30: 2 URLs not checked." + self.STOP])
 
@@ -345,9 +426,10 @@ class VerifyTests(unittest.TestCase):
         self.write_links(pages)
         (self.root / "research/link-confirmations.txt").write_text("".join(f"2026-09-11 {url} -- Checked manually\n" for url in pages))
         check, events = self.links(page_status={("HEAD", pages[0]): 405, ("GET", pages[0]): 429}, retry_after="45")
-        self.assertEqual(events[1:], [("HEAD", pages[0]), ("sleep", 3.0), ("GET", pages[0])])
+        self.assertEqual(events[3:], [("HEAD", pages[0]), ("sleep", 3.0), ("GET", pages[0])])
         self.assertFalse(check.ok)
-        self.assertEqual(check.observed, "7 unique URLs; 5 arXiv URLs as 5 ids via 1 API requests; 0 manually confirmed; 0 dead; 2 not checked")
+        self.assertEqual(check.observed, "4 unique URLs; 2 arXiv URLs as 2 ids via 2 OAI GetRecord requests; "
+                         "0 manually confirmed; 0 dead; 2 not checked" + self.EXCLUDED)
         self.assertEqual(check.details, ["example.org -> HTTP 429 (throttled), Retry-After 45: 2 URLs not checked." + self.STOP])
 
     def test_skip_links_never_fetches(self):
@@ -367,6 +449,16 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         self.assertEqual(len(result.stdout.splitlines()), 12)
         self.assertTrue(all(line.startswith("[PASS]") for line in result.stdout.splitlines()))
+
+    def test_cli_include_triage_links_reaches_link_check(self):
+        options, events = self.link_fakes()
+        run = verify.run
+        with (patch.object(verify, "__file__", str(self.root / "research_tools/verify.py")),
+              patch.object(verify, "run", side_effect=lambda *args, **kwargs: run(*args, **kwargs, **options)),
+              redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO())):
+            self.assertEqual(main(["verify", "--include-triage-links", "--base-ref", "HEAD"]), 0)
+        self.assertEqual(events, self.oai_events(*self.FIXTURE_IDS, "2605.29277", "2605.29711", "2605.30244"))
+        self.assertIn("[PASS] link liveness: 5 unique URLs", stdout.getvalue())
 
     def test_cli_profile_flag_is_validated(self):
         raw = json.loads((REPO / "research/scouts/config.json").read_text())

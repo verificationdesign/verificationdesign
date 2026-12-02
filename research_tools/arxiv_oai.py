@@ -58,12 +58,13 @@ def ssl_context() -> ssl.SSLContext:
 
 class OAIClient:
     def __init__(self, delay_seconds: float, timeout: float, *, transport=None,
-                 monotonic=time.monotonic, sleep=time.sleep, now=None) -> None:
+                 monotonic=time.monotonic, sleep=time.sleep, now=None, preserve_error_status=False) -> None:
         self.monotonic = monotonic
         self.sleep = sleep
         self.now = now if now is not None else lambda: dt.datetime.now(dt.timezone.utc)
         self._custom_transport = transport is not None
         self.transport = transport if transport is not None else self._transport
+        self.preserve_error_status = preserve_error_status
         self.delay_seconds = delay_seconds
         self.timeout = timeout
         self.last_request_at: float | None = None
@@ -104,7 +105,14 @@ class OAIClient:
         # Preserve the legacy timestamp: after the request is sent, before response reading.
         self.last_request_at = self.monotonic()
         response = self.connection.getresponse()
-        return response.status, response.reason, response.headers, response.read()
+        try:
+            payload = response.read()
+        except (OSError, http.client.HTTPException):
+            if response.status == 200 or not self.preserve_error_status:
+                raise
+            self.close()
+            payload = b""
+        return response.status, response.reason, response.headers, payload
 
     def wait_until_allowed(self) -> None:
         if self.last_request_at is None:
