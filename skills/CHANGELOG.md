@@ -2,7 +2,7 @@
 
 ## skills/v1.7.0 (2026-11-26)
 
-Release candidate. Re-pins to `corpus/v1.1.0` with 20 cards, adding Fault Seed,
+Re-pins to `corpus/v1.1.0` with 20 cards, adding Fault Seed,
 Evidence Manifest, and Effect Witness. Design records now require judgments for
 the three new cards. Both record types carry the new revision and catalog hash.
 The 17 cards from `corpus/v1.0.0` retain their applicability conditions.
