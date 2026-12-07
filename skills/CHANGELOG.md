@@ -49,6 +49,14 @@ that a `use_when` condition holds are judged against the rest of the design. Thi
 judgment-policy change records the maintainer's v1.6.1 ruling on Comparator's declared
 cost exclusion.
 
+Blind tests of the six fixtures ran on Claude Code 2.1.332 and Codex CLI 0.172.0 on
+2026-11-30 against this release's frozen packages in clean fixture copies, with the
+design-resolved second phase supplying the later build. Fourteen of fourteen outputs
+met the fixture's required result. An earlier run at `d2c00d4` scored thirteen of
+fourteen, with Claude applying Comparator against the design's declared cost
+exclusion. The declared-exclusion rule above was added in response and the full set
+was rerun. Invocation-control probes were not rerun.
+
 ## skills/v1.6.1 (2026-09-27)
 
 Patch release. Pins unchanged `corpus/v1.0.0`. Source: the maintainer's validator-gap
