@@ -4,6 +4,10 @@ Artifact: <resolved artifact>
 
 Scope: <resolved scope>
 
+## Result
+
+<record-derived defect counts, up to three highlights and coverage limits>
+
 Corpus revision: <pin>
 
 Corpus tag: <tag>

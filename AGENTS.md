@@ -33,6 +33,7 @@ Claude Code is the architect: plan, design, review, sign off, and direct the Cod
 - `verification_design.md`: canonical source document for verification design principles.
 - `ai-design-patterns/`: GoF-inspired pattern catalog for reusable agentic software patterns.
 - `ai-design-patterns/cards/`: pattern cards; migrated cards should pass the pattern linter.
+- `ai-design-patterns/catalog-lists.json`: hash-bound catalog lists for card sections written as prose. Bullets in the card take precedence and must be the sole source where present.
 - `ai-design-patterns/constitution.json`: editorial constitution for the pattern catalog.
 - `ai-design-patterns/scripts/lint_patterns.py`: mechanical linter for pattern-card structure.
 - `verificationdesign/`: Astro static site for publishing the principles and pattern cards at `verificationdesign.com`.

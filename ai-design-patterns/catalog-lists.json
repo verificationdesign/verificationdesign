@@ -1,0 +1,66 @@
+{
+  "context-and-state/evidence-manifest": {
+    "do_not_use_when": {
+      "items": [
+        "the checker reads required values directly from the authoritative store and has no separate rendered copy to compare"
+      ],
+      "section_sha256": "741fba07f71273738c2a4b10d6b0da5c710443766de363abd8c47ff7b0b90e21"
+    },
+    "observable_signal": {
+      "items": [
+        "the criterion",
+        "each required field path's presence on both sides",
+        "each required field path's value on both sides",
+        "whether the values match for each required field path",
+        "the assessment outcome",
+        "the verdict, only when assessment completes"
+      ],
+      "section_sha256": "9b3302cda5bb1a3508d978753dea49246f73ee41b2ef323aa20c7a71cee531b2"
+    }
+  },
+  "orchestration/effect-witness": {
+    "do_not_use_when": {
+      "items": [
+        "replay could create real refunds or other irreversible effects and no simulator or reversible fixture is available",
+        "the effect cannot be witnessed within a meaningful window",
+        "a new precondition can legitimately require reconfirmation after approval and that outcome has yet to be defined separately from a lost eligible action"
+      ],
+      "section_sha256": "4bfb24a60ac8a27bb306e81713f7db3ad49a23a97fd1c80d33d63c7d60186c35"
+    },
+    "observable_signal": {
+      "items": [
+        "the implementation",
+        "the path",
+        "the decision",
+        "the expected count",
+        "the observed count",
+        "the comparison result",
+        "unexpected effects among rejections, with counts and denominators",
+        "missing or duplicate effects among approvals, with counts and denominators",
+        "incomplete observations"
+      ],
+      "section_sha256": "3d7e7928486b4fac2733c2db23364005ee5091732e1a0cd62eb4bae5658ec9e2"
+    }
+  },
+  "verification/fault-seed": {
+    "do_not_use_when": {
+      "items": [
+        "the gate has no access to the evidence needed for the obligation",
+        "reviewers lack a defensible way to distinguish correct from incorrect work"
+      ],
+      "section_sha256": "f820a8b9bedd037ccb49008621891c5200037a61690e46be2dd37ce1ca2c6c58"
+    },
+    "observable_signal": {
+      "items": [
+        "the gate version",
+        "the contract version",
+        "the seed set",
+        "each seed's identifier, failure class, verdict, and available evidence for that verdict",
+        "the same observations for the clean controls",
+        "each declared class's rejected and tested counts, catch rate, threshold, and qualification status",
+        "any seeds outside the gate's reach and the observation each would require"
+      ],
+      "section_sha256": "c3107c42bd15cdd3e0849abd8d6ce6f48894275ec8011c63e7db2fbc91e85fbe"
+    }
+  }
+}

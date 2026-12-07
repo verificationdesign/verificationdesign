@@ -4,14 +4,72 @@ import sys
 sys.dont_write_bytecode = True
 from load_catalog import cli_main, emit, load_catalog, parser, read_record, resolve_output, write_text
 from validate_judgments import validate, counts
-from render_fields import header, unavailable, Sources
+from render_fields import excerpt, header, unavailable, Sources
+
+
+DESIGN_LIMIT = 200
+REQUIREMENT_LIMIT = 200
+CONDITION_LIMIT = 200
+
+
+def unknown_conditions(judgment):
+    for group in ("use_when", "do_not_use_when"):
+        for condition in judgment[group]:
+            if condition["verdict"] == "unknown":
+                yield group, condition
+
+
+def result_block(record, catalog_by_id, by_id, totals, applied_unknown):
+    plan = record["plan"]
+    requirements = plan["requirements"]
+    lines = ["## Result", "", "Design: " + excerpt(plan["design"], DESIGN_LIMIT), "",
+             f'Requirements: {len(requirements)}. Patterns: {totals["apply"]} apply, '
+             f'{totals["reject"]} reject, {totals["undecided"]} undecided.', ""]
+    highlights = requirements[:3]
+    lines += [f'- {r["id"]}: {excerpt(r["statement"], REQUIREMENT_LIMIT)}' for r in highlights] + [""]
+    remaining = len(requirements) - len(highlights)
+    if remaining:
+        noun = "requirement" if remaining == 1 else "requirements"
+        lines += [f"{remaining} more {noun} in [Verification requirements](#verification-requirements).", ""]
+
+    limits = []
+    if totals["undecided"]:
+        limits.append(f'- Undecided patterns: {totals["undecided"]}.')
+    if totals["unknown"]:
+        noun = "pattern" if applied_unknown == 1 else "patterns"
+        limits.append(f'- Unknown verdicts: {totals["unknown"]} '
+                      f'({applied_unknown} applied {noun} with unknown conditions).')
+        decision_rank = {"undecided": 0, "apply": 1, "reject": 2}
+        ordered_ids = sorted(catalog_by_id, key=lambda cid: decision_rank[by_id[cid]["decision"]])
+        cid, group, condition = next(
+            (cid, group, condition)
+            for cid in ordered_ids
+            for group, condition in unknown_conditions(by_id[cid])
+        )
+        judgment = by_id[cid]
+        limits.append(f'- First unknown condition ({catalog_by_id[cid]["title"]}, '
+                      f'{judgment["decision"]}, {group}): {excerpt(condition["condition"], CONDITION_LIMIT)}')
+        if "resolution" in judgment:
+            limits.append(f'- Resolution recorded {judgment["resolution"]["date"]}. '
+                          "See [Not verified](#not-verified).")
+    unavailable_count = len(record.get("unavailable_sources", []))
+    if unavailable_count:
+        limits.append(f"- Unavailable sources: {unavailable_count}. See [Unavailable sources](#unavailable-sources).")
+    if not limits:
+        limits.append("No open decisions or evidence limits recorded.")
+    return lines + ["**Open decisions and evidence limits**", "", *limits, ""]
 
 
 def render(record, catalog, meta):
     sources = Sources()
-    lines = header("Verification plan", record, catalog, meta)
     plan = record["plan"]
     catalog_by_id = {c["id"]: c for c in catalog["cards"]}
+    by_id = {c["id"]: c for c in record["cards"]}
+    totals = counts(record)
+    applied_unknown = sum(c["decision"] == "apply" and any(unknown_conditions(c))
+                          for c in record["cards"])
+    result = result_block(record, catalog_by_id, by_id, totals, applied_unknown)
+    lines = header("Verification plan", record, catalog, meta, after_scope=result)
     plan_lines = ["## Design", "", plan["design"], ""]
     if "source" in plan:
         plan_lines += ["Source: " + plan["source"], ""]
@@ -23,19 +81,13 @@ def render(record, catalog, meta):
     # The shared header includes assumptions and measurements; keep their formatter intact.
     start = lines.index("## Assumptions")
     lines[start:start] = plan_lines
-    totals = counts(record)
     lines += ["## Summary", "", f'Apply: {totals["apply"]}; reject: {totals["reject"]}; undecided: {totals["undecided"]}; unknown verdicts: {totals["unknown"]}.', ""]
-    applied_unknown = sum(c["decision"] == "apply" and any(
-        condition["verdict"] == "unknown"
-        for group in ("use_when", "do_not_use_when") for condition in c[group])
-        for c in record["cards"])
     lines += [f'Applied cards with unknown conditions: {applied_unknown}.', ""]
     lines += [f'Requirements: {len(plan["requirements"])}', ""]
-    by_id = {c["id"]: c for c in record["cards"]}
     lines += ["Operator decisions:", ""]
     undecided = [c for c in catalog["cards"] if by_id[c["id"]]["decision"] == "undecided"]
     for card in undecided:
-        unknowns = [c["condition"] for g in ("use_when", "do_not_use_when") for c in by_id[card["id"]][g] if c["verdict"] == "unknown"]
+        unknowns = [c["condition"] for _, c in unknown_conditions(by_id[card["id"]])]
         lines += [f'- {card["title"]}: ' + "; ".join(unknowns)]
         if "resolution" in by_id[card["id"]]:
             lines[-1] = lines[-1].rstrip().rstrip(".") + f'. Resolution recorded {by_id[card["id"]]["resolution"]["date"]}.'
@@ -53,7 +105,6 @@ def render(record, catalog, meta):
     for key, title in (("generated", "Generated"), ("generator", "Generator"), ("completion_signal", "Completion signal")):
         lines += [f'{title}: {workflow[key]}', ""]
     lines += ["Self-review points:", ""] + (["- " + p for p in workflow["self_review_points"]] or ["None recorded."]) + [""]
-    by_id = {c["id"]: c for c in record["cards"]}
     for heading, selection in (("Patterns applied", "apply"), ("Patterns rejected", "reject")):
         lines += ["## " + heading, ""]
         selected = [c for c in catalog["cards"] if by_id[c["id"]]["decision"] == selection]
@@ -84,7 +135,7 @@ def render(record, catalog, meta):
     uncertain = False
     for card in catalog["cards"]:
         judgment = by_id[card["id"]]
-        unknowns = [(group, c) for group in ("use_when", "do_not_use_when") for c in judgment[group] if c["verdict"] == "unknown"]
+        unknowns = list(unknown_conditions(judgment))
         if judgment["decision"] == "undecided" or unknowns:
             uncertain = True
             lines += ["### " + card["title"], "", sources.card(card), "", "Decision: " + judgment["decision"], ""]

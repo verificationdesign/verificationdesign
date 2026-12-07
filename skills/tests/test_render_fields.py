@@ -127,3 +127,58 @@ class RenderFieldsTests(ScriptCase):
                         self.assertIn("- check.py: `" + "a" * 64 + "`\n", text)
                     if kind == "design":
                         self.assertIn("Instantiation:", text)
+
+    def test_render_fields_byte_identical(self):
+        audit = (ROOT / "skills/verification-audit/scripts/render_fields.py").read_bytes()
+        design = (ROOT / "skills/verification-design/scripts/render_fields.py").read_bytes()
+        self.assertEqual(audit, design)
+
+    def test_excerpt_rule_in_both_skills(self):
+        for kind in ("audit", "design"):
+            rf = module("render_fields", kind)
+            self.assertEqual(rf.excerpt("  one\n\ttwo\r\n  three  ", 50), "one two three")
+            self.assertEqual(rf.excerpt("a" * 10, 10), "a" * 10)
+            # Space inside prefix[:limit - 3] cuts at its last space.
+            self.assertEqual(rf.excerpt("word " * 100, 200), " ".join(["word"] * 39) + "...")
+            self.assertEqual(rf.excerpt("aa " + "b" * 194 + " cccc", 200), "aa...")
+            self.assertEqual(rf.excerpt("a" * 6 + " " + "b" * 10, 10), "a" * 6 + "...")
+            # Prefix with no space is hard-cut at limit - 3.
+            self.assertEqual(rf.excerpt("a" * 7 + " " + "b" * 10, 10), "a" * 7 + "...")
+            self.assertEqual(rf.excerpt("x" * 150, 100), "x" * 97 + "...")
+            for text in ("word " * 100, "x" * 240, "line1\nline2\r\n\t" + "y" * 220):
+                out = rf.excerpt(text, 200)
+                self.assertLessEqual(len(out), 200)
+                self.assertNotIn("\n", out)
+                self.assertNotIn("\r", out)
+
+    def test_header_after_scope_keyword_only(self):
+        block = ["## Result", "", "Summary line.", ""]
+        for kind in ("audit", "design"):
+            rf = module("render_fields", kind)
+            catalog, meta = module("load_catalog", kind).load_catalog()
+            rec = fixture(kind)
+            head = rf.header("Title", rec, catalog, meta, after_scope=block)
+            self.assertEqual(head[:10], ["# Title", "", "Artifact: " + rec["artifact"], "",
+                                         "Scope: " + rec["scope"], "", "## Result", "", "Summary line.", ""])
+            self.assertEqual(head[10], f'Corpus revision: `{catalog["revision"]}`')
+            with self.assertRaises(TypeError):
+                rf.header("Title", rec, catalog, meta, block)
+
+    def test_renderers_share_excerpt_and_define_limit_constants(self):
+        audit_rf = module("render_fields", "audit")
+        design_rf = module("render_fields", "design")
+        audit_r = module("render_findings", "audit")
+        design_r = module("render_plan", "design")
+        self.assertEqual(audit_r.excerpt.__module__, "render_fields")
+        self.assertEqual(design_r.excerpt.__module__, "render_fields")
+        self.assertEqual(audit_r.excerpt.__code__.co_code, audit_rf.excerpt.__code__.co_code)
+        self.assertEqual(design_r.excerpt.__code__.co_code, design_rf.excerpt.__code__.co_code)
+        self.assertNotIn("def excerpt(", (ROOT / "skills/verification-audit/scripts/render_findings.py").read_text())
+        self.assertNotIn("def excerpt(", (ROOT / "skills/verification-design/scripts/render_plan.py").read_text())
+        self.assertNotIn("lines[6:6]", (ROOT / "skills/verification-audit/scripts/render_findings.py").read_text())
+        self.assertEqual(audit_r.HIGHLIGHT_LIMIT, 200)
+        self.assertEqual(audit_r.QUESTION_LIMIT, 100)
+        self.assertEqual(audit_r.REASON_LIMIT, 100)
+        self.assertEqual(design_r.DESIGN_LIMIT, 200)
+        self.assertEqual(design_r.REQUIREMENT_LIMIT, 200)
+        self.assertEqual(design_r.CONDITION_LIMIT, 200)

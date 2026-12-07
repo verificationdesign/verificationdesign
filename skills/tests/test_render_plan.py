@@ -1,4 +1,5 @@
 """Inventory-mapped design script contract tests."""
+from collections import Counter
 import copy
 import itertools
 import json
@@ -8,12 +9,133 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from support import ROOT, DESIGN, ScriptCase, fixture, module
+from support import ROOT, DESIGN, ScriptCase, fixture, module, release_file
 validator = module("validate_judgments", "design")
 validate = validator.validate
 decision = validator.decision
 renderer = module("render_plan", "design")
 loader = module("load_catalog", "design")
+
+
+class ResultTests(unittest.TestCase):
+    def setUp(self):
+        self.catalog, self.meta = loader.load_catalog()
+
+    def result(self, record):
+        self.assertEqual(validate(record, self.catalog, self.meta), [])
+        text = renderer.render(record, self.catalog, self.meta)
+        heading = f'Scope: {record["scope"]}\n\n## Result\n\n'
+        self.assertIn(heading, text)
+        start, provenance, _ = text.split(heading, 1)[1].partition("\nCorpus revision: ")
+        self.assertTrue(provenance)
+        self.assertLessEqual(len(text[:text.index("\nCorpus revision: ")].splitlines()), 30)
+        return start
+
+    def test_result_highlights_first_three_requirements_on_single_bounded_lines(self):
+        record = fixture("design")
+        plan = record["plan"]
+        plan["design"] = "Check\n\t" + "the generated result " * 20
+        plan["requirements"][0]["statement"] = "x" * 240
+        plan["requirements"][1]["statement"] = "Capture\n\tthe outcome."
+        plan["requirements"].extend(
+            {"id": f"V{i}", "statement": f"Requirement {i}.", "check": "Inspect the result.", "patterns": []}
+            for i in range(3, 12)
+        )
+        result = self.result(record)
+        design = result.splitlines()[0].removeprefix("Design: ")
+        self.assertTrue(design.startswith("Check the generated result "))
+        self.assertTrue(design.endswith("..."))
+        self.assertLessEqual(len(design), 200)
+        self.assertIn("Requirements: 11. Patterns: 2 apply, 18 reject, 0 undecided.", result)
+        self.assertEqual([line for line in result.splitlines() if line.startswith("- V")], [
+            "- V1: " + "x" * 197 + "...",
+            "- V2: Capture the outcome.",
+            "- V3: Requirement 3.",
+        ])
+        self.assertIn("8 more requirements in [Verification requirements](#verification-requirements).", result)
+        # Boundary test distinguishing prefix[:limit - 3] from prefix[:limit - 2].
+        plan["design"] = "aa " + "b" * 194 + " cccc"
+        self.assertEqual(self.result(record).splitlines()[0], "Design: aa...")
+
+    def test_result_bullets_are_single_physical_lines(self):
+        clean = json.loads((ROOT / "skills/fixtures/design-resolved/record.json").read_text())
+        baseline_lines = renderer.render(clean, self.catalog, self.meta).split("## Result\n\n", 1)[1].split("\nCorpus revision:", 1)[0].splitlines()
+        dirty = copy.deepcopy(clean)
+        dirty["plan"]["design"] = "Design\n\tline two\r\nline three."
+        dirty["plan"]["requirements"][0]["statement"] = "Req one\n\tpart two\r\npart three."
+        dirty["plan"]["requirements"][1]["statement"] = "Req two\n\tpart two."
+        self.assertEqual(validate(dirty, self.catalog, self.meta), [])
+        undecided = next(card for card in dirty["cards"] if card["decision"] == "undecided")
+        unknown = next(c for c in undecided["do_not_use_when"] if c["verdict"] == "unknown")
+        unknown["condition"] = "the extractor\n\twould be more brittle\r\nthan the LLM"
+        dirty_result = renderer.render(dirty, self.catalog, self.meta).split("## Result\n\n", 1)[1].split("\nCorpus revision:", 1)[0]
+        self.assertEqual(len(dirty_result.splitlines()), len(baseline_lines))
+        self.assertIn("First unknown condition (Executable Analog, undecided, do_not_use_when): the extractor would be more brittle than the LLM", dirty_result)
+
+    def test_result_reports_unavailable_sources_and_empty_state(self):
+        record = fixture("design")
+        result = self.result(record)
+        self.assertIn("**Open decisions and evidence limits**", result)
+        self.assertIn("Unavailable sources: 1. See [Unavailable sources](#unavailable-sources).", result)
+        self.assertNotIn("more requirement", result)
+        self.assertNotIn("Unknown verdicts", result)
+        record["unavailable_sources"] = []
+        self.assertIn("No open decisions or evidence limits recorded.", self.result(record))
+
+    def test_result_prefers_undecided_conditions_and_surfaces_resolution_date(self):
+        record = json.loads((ROOT / "skills/fixtures/design-resolved/record.json").read_text())
+        baseline = self.result(record)
+        self.assertIn("Requirements: 2. Patterns: 1 apply, 18 reject, 1 undecided.", baseline)
+        self.assertIn("Unknown verdicts: 1 (0 applied patterns with unknown conditions).", baseline)
+        self.assertIn("Resolution recorded 2026-09-10. See [Not verified](#not-verified).", baseline)
+        undecided = next(card for card in record["cards"] if "resolution" in card)
+        applied = next(card for card in record["cards"] if card["decision"] == "apply")
+        undecided["use_when"][0]["verdict"] = "unknown"
+        applied["use_when"][0]["verdict"] = "unknown"
+        result = self.result(record)
+        self.assertIn("Undecided patterns: 1.", result)
+        self.assertIn("Unknown verdicts: 3 (1 applied pattern with unknown conditions).", result)
+        self.assertIn("First unknown condition (Executable Analog, undecided, use_when): "
+                      + undecided["use_when"][0]["condition"], result)
+        self.assertIn("Resolution recorded 2026-09-10. See [Not verified](#not-verified).", result)
+
+    def test_result_prefers_applied_over_rejected_and_uses_catalog_order(self):
+        record = fixture("design")
+        rejected = next(card for card in record["cards"] if card["decision"] == "reject")
+        rejected["do_not_use_when"][0]["verdict"] = "unknown"
+        self.assertIn("First unknown condition (Constitution, reject, do_not_use_when): "
+                      + rejected["do_not_use_when"][0]["condition"], self.result(record))
+        applied = [card for card in record["cards"] if card["decision"] == "apply"]
+        for card in applied:
+            card["use_when"][0]["verdict"] = "unknown"
+        record["cards"].reverse()
+        result = self.result(record)
+        self.assertIn("Unknown verdicts: 3 (2 applied patterns with unknown conditions).", result)
+        self.assertIn("First unknown condition (Executable Analog, apply, use_when): "
+                      + applied[0]["use_when"][0]["condition"], result)
+
+    def test_v161_expected_lines_preserved_as_multiset(self):
+        tag = "skills/v1.6.1"
+        package = "skills/verification-design"
+        catalog = json.loads(release_file(self, tag, f"{package}/assets/catalog.json"))
+        frontmatter = loader.parse_frontmatter(release_file(self, tag, f"{package}/SKILL.md"))
+        meta = dict(frontmatter["metadata"], name=frontmatter["name"])
+        for name in ("design-sound", "design-applicability-violation", "design-resolved"):
+            folder = f"skills/fixtures/{name}"
+            baseline = release_file(self, tag, f"{folder}/expected.md")
+            record = json.loads(release_file(self, tag, f"{folder}/record.json"))
+            rendered = renderer.render(record, catalog, meta)
+            head_lines = Counter(
+                line for line in baseline.splitlines()
+                if not line.startswith("Skill: verification-design ")
+            )
+            current_lines = Counter(
+                line for line in rendered.splitlines()
+                if not line.startswith("Skill: verification-design ")
+            )
+            missing = head_lines - current_lines
+            with self.subTest(fixture=name):
+                self.assertEqual(missing, Counter())
 
 
 class PlanTests(unittest.TestCase):
@@ -32,7 +154,7 @@ class PlanTests(unittest.TestCase):
             text = render(self.record, catalog, meta)
             self.assertEqual(self.record, before)
             self.assertEqual([line for line in text.splitlines() if line.startswith("## ")], [
-                "## Design", "## Verification requirements", "## Assumptions", "## Measurements",
+                "## Result", "## Design", "## Verification requirements", "## Assumptions", "## Measurements",
                 "## Summary", "## Workflow characterization", "## Patterns applied",
                 "## Patterns rejected", "## Not verified", "## Sources"])
             self.assertIn("Source: artifact/workflow.md", text)
@@ -85,10 +207,7 @@ class OutputBoundaryTests(unittest.TestCase):
             self.assertIn(card["do_not_use_when"][0]["condition"], self.output.read_text().split("## Not verified", 1)[1])
 
 
-class ReleaseTests(unittest.TestCase):
-    def run_script(self, kind, name, *args):
-            return subprocess.run([sys.executable, str(ROOT / "skills" / ("verification-" + kind) / "scripts" / name), *map(str, args)], capture_output=True, text=True)
-
+class ReleaseTests(ScriptCase):
     def test_rp_11_resolution_render_preserves_decision_and_position(self):
             render = renderer.render
             load_catalog = loader.load_catalog
@@ -139,7 +258,7 @@ class ReleaseTests(unittest.TestCase):
     def test_rp_13_output_path_refused_when_it_is_the_input_or_inside_the_skill(self):
             with tempfile.TemporaryDirectory() as tmp:
                 for kind, folder in (("design", "design-sound"),):
-                    skill = ROOT / "skills" / ("verification-" + kind)
+                    skill = self.copy_skill(kind)
                     record = Path(tmp) / (kind + ".json")
                     record.write_text((ROOT / "skills/fixtures" / folder / "record.json").read_text())
                     before = record.read_bytes()
@@ -148,13 +267,13 @@ class ReleaseTests(unittest.TestCase):
                     for name, args in scripts:
                         for output in (record, Path(tmp) / "sub" / ".." / record.name):
                             with self.subTest(kind=kind, script=name, output=str(output)):
-                                result = self.run_script(kind, name, *args, "--output", output)
+                                result = self.run_script(kind, name, *args, "--output", output, skill=skill)
                                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                                 self.assertEqual(json.loads(result.stdout)[0]["rule"], "usage")
                                 self.assertEqual(record.read_bytes(), before)
                         inside = skill / "assets" / "never-written.md"
                         with self.subTest(kind=kind, script=name, output="inside skill"):
-                            result = self.run_script(kind, name, *args, "--output", inside)
+                            result = self.run_script(kind, name, *args, "--output", inside, skill=skill)
                             self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                             self.assertFalse(inside.exists())
 
@@ -182,7 +301,7 @@ class RenderContractTests(ScriptCase):
     def test_rp_3_operator_unknowns(self):
         self.value = json.loads((ROOT / 'skills/fixtures/design-resolved/record.json').read_text())
         summary = self.section('Summary')
-        self.assertIn('Apply: 1; reject: 15; undecided: 1; unknown verdicts: 1.', summary)
+        self.assertIn('Apply: 1; reject: 18; undecided: 1; unknown verdicts: 1.', summary)
         self.assertIn('Requirements: 2', summary)
         self.assertIn('Operator decisions:', summary)
         for card in self.value['cards']:

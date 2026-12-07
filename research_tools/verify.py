@@ -530,10 +530,26 @@ def check_triage_notes(root: Path, triage_dir: Path) -> Check:
     )
 
 
-def check_append_only(root: Path, base_ref: str) -> Check:
+def diff_from_base(root: Path, base_ref: str, path: str, check_name: str) -> str | Check:
+    observed = f"could not diff against {base_ref}"
+    ref = base_ref.strip()
+    if ref in ("0" * 40, "0" * 64):
+        return Check(check_name, False, observed, ["all-zero SHA has no comparison commit"])
+    if not ref or ref.startswith("-") or ".." in ref:
+        return Check(check_name, False, observed, ["base ref must name a single commit"])
     try:
+        resolved = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+        commit = resolved.stdout.strip()
+        if resolved.returncode != 0 or not commit:
+            return Check(check_name, False, observed,
+                         [resolved.stderr.strip() or f"could not resolve commit {ref}"])
         diff = subprocess.run(
-            ["git", "diff", base_ref, "--", "research/synthesis.md"],
+            ["git", "diff", "--no-ext-diff", commit, "--", path],
             cwd=root,
             check=False,
             text=True,
@@ -541,12 +557,19 @@ def check_append_only(root: Path, base_ref: str) -> Check:
             stderr=subprocess.PIPE,
         )
     except OSError as exc:
-        return Check("append-not-overwrite", False, "could not run git diff", [str(exc)])
+        return Check(check_name, False, "could not run git diff", [str(exc)])
     if diff.returncode != 0:
-        return Check("append-not-overwrite", False, f"could not diff against {base_ref}", [diff.stderr.strip()])
+        return Check(check_name, False, f"could not diff against {base_ref}", [diff.stderr.strip()])
+    return diff.stdout
+
+
+def check_append_only(root: Path, base_ref: str) -> Check:
+    diff = diff_from_base(root, base_ref, "research/synthesis.md", "append-not-overwrite")
+    if isinstance(diff, Check):
+        return diff
     hunk_lines = []
     in_hunk = False
-    for line in diff.stdout.splitlines():
+    for line in diff.splitlines():
         if line.startswith("@@"):
             in_hunk = True
         elif in_hunk:
@@ -706,22 +729,12 @@ def check_legacy_citations(root: Path, base_ref: str) -> Check:
     details: list[str] = []
     if len(labels) > LEGACY_BASELINE:
         details.append(f"legacy label count is {len(labels)}, expected at most baseline {LEGACY_BASELINE}")
-    try:
-        diff = subprocess.run(
-            ["git", "diff", base_ref, "--", legacy_path],
-            cwd=root,
-            check=False,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-    except OSError as exc:
-        return Check("legacy citation bridge", False, "could not run git diff", [str(exc)])
-    if diff.returncode != 0:
-        return Check("legacy citation bridge", False, f"could not diff against {base_ref}", [diff.stderr.strip()])
+    diff = diff_from_base(root, base_ref, legacy_path, "legacy citation bridge")
+    if isinstance(diff, Check):
+        return diff
     added_labels = [
         normalize_citation_label(label)
-        for line in diff.stdout.splitlines()
+        for line in diff.splitlines()
         if line.startswith("+") and not line.startswith("+++")
         for label, _url in LINK_RE.findall(line)
         if CITATION_LABEL_RE.match(label)
@@ -795,7 +808,10 @@ def _arguments(parser):
     parser.add_argument("--skip-links", action="store_true", help="skip network link liveness checks")
     parser.add_argument("--include-scout-links", action="store_true", help="include research/scouts/*.md in link checks")
     parser.add_argument("--include-triage-links", action="store_true", help="include Markdown files under research/triage in link checks")
-    parser.add_argument("--base-ref", default=os.environ.get("VERIFY_BASE_REF", "HEAD"), help="git base ref for append-only diff (default: HEAD or VERIFY_BASE_REF)")
+    parser.add_argument(
+        "--base-ref", default=os.environ.get("VERIFY_BASE_REF", "HEAD"),
+        help="git base ref for append-only and legacy citation diffs (default: VERIFY_BASE_REF if set, otherwise HEAD)",
+    )
     parser.add_argument("--profile", type=Path, default=root / "research/scouts/config.json")
     parser.set_defaults(run=_execute)
 

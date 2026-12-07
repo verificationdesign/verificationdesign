@@ -4,6 +4,10 @@ Artifact: <resolved artifact>
 
 Scope: <resolved scope>
 
+## Result
+
+<renderer-generated design excerpt, requirement highlights, pattern counts, and open decisions and evidence limits>
+
 Corpus revision: <pin>
 
 Corpus tag: <tag>

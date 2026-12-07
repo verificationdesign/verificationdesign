@@ -171,6 +171,19 @@ def load_catalog(root=None, *, base_url=BASE_URL):
             ids.add(card["id"])
             if not re.fullmatch(r"[0-9a-f]{64}", card["source_sha256"]):
                 raise SnapshotError("invalid card hash")
+            for field in ("use_when", "do_not_use_when", "observable_signal"):
+                items = card.get(field)
+                if not isinstance(items, list) or not items or any(
+                    not isinstance(item, str) or not any(char.isalpha() for char in item)
+                    for item in items
+                ):
+                    raise SnapshotError(
+                        f"card {card['id']}: {field} must be a non-empty list of strings containing letters"
+                    )
+            for field in ("intent", "determinism_move"):
+                value = card.get(field)
+                if not isinstance(value, str) or not any(char.isalpha() for char in value):
+                    raise SnapshotError(f"card {card['id']}: {field} must be a string containing letters")
         principles = catalog.get("principles")
         if not isinstance(principles, dict):
             raise SnapshotError("missing Principles")

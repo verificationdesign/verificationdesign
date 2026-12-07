@@ -5,14 +5,77 @@ sys.dont_write_bytecode = True
 from load_catalog import cli_main, emit, load_catalog, parser, read_record, resolve_output, write_text
 from route_failures import route
 from validate_findings import checklist, validate, counts
-from render_fields import header, unavailable, Sources
+from render_fields import excerpt, header, unavailable, Sources
 import re
+
+
+HIGHLIGHT_LIMIT = 200
+QUESTION_LIMIT = 100
+REASON_LIMIT = 100
+
+
+def result_lines(record, totals):
+    """Present existing judgments, without adding a diagnosis or a priority field."""
+    defects = [(i, c) for i, c in enumerate(record["checks"]) if c["status"] == "defect"]
+    defects.sort(key=lambda row: (("high", "medium", "low").index(row[1]["severity"]),
+                                  row[1]["principle"], row[0]))
+    by_principle = "; ".join(f'{p}: {sum(c["principle"] == p for _, c in defects)}'
+                             for p in sorted({c["principle"] for _, c in defects})) or "none"
+    severities = "; ".join(f'{s}: {n}' for s, n in totals["severity"].items())
+    row_label = "row" if len(defects) == 1 else "rows"
+    lines = ["## Result", "", f'Defects recorded: {len(defects)} {row_label}; {severities}.',
+             f'Defects by principle: {by_principle}.', ""]
+    if defects:
+        lines += ["Highlights (severity, principle, then record order):", ""]
+        for _, check in defects[:3]:
+            if check.get("summary"):
+                text = excerpt(check["summary"], HIGHLIGHT_LIMIT)
+            else:
+                text = f'"{excerpt(check["evidence"], HIGHLIGHT_LIMIT)}"'
+            lines += [f'- {check["severity"]}; principle {check["principle"]}: {text}']
+    else:
+        lines += ["Highlights: none."]
+    lines += ["", f'Additional defect rows: {max(0, len(defects) - 3)}.', "",
+              "Could not be judged or resolved (full details below):", ""]
+    for label, status in (("Not checked", "not-checked"),
+                          ("Insufficient evidence", "insufficient-evidence"),
+                          ("Unresolved requirement conflicts", "conflict")):
+        rows = [(i, c) for i, c in enumerate(record["checks"]) if c["status"] == status]
+        rows.sort(key=lambda row: (row[1]["principle"], row[0]))
+        principles = ", ".join(str(p) for p in sorted({c["principle"] for _, c in rows})) or "none"
+        line = f'- {label}: {len(rows)}; principles: {principles}'
+        if rows:
+            shown = rows[:2]
+            if status == "conflict" and any(c.get("summary") for _, c in shown):
+                items = []
+                for _, c in shown:
+                    if c.get("summary"):
+                        items.append(excerpt(c["summary"], HIGHLIGHT_LIMIT))
+                    else:
+                        q = re.sub(r" \[Principles\]\([^)]+\)", "", c["question"])
+                        items.append(f'"{excerpt(q, QUESTION_LIMIT)}"')
+                line += "; rows: " + " | ".join(items)
+            else:
+                questions = [re.sub(r" \[Principles\]\([^)]+\)", "", c["question"]) for _, c in shown]
+                line += "; questions: " + " | ".join(f'"{excerpt(q, QUESTION_LIMIT)}"' for q in questions)
+            if len(rows) > 2:
+                line += f'; +{len(rows) - 2} more'
+        lines += [line if line.endswith((".", "?", "!")) else line + "."]
+    lines += [f'- Not applicable: {totals["statuses"]["not-applicable"]}; '
+              f'outside scope: {totals["statuses"]["out-of-scope"]} (excluded, not unjudged).']
+    unavailable_sources = record.get("unavailable_sources", [])
+    line = f'- Unavailable sources: {len(unavailable_sources)}'
+    if unavailable_sources:
+        line += "; reasons: " + " | ".join(f'"{excerpt(x["reason"], REASON_LIMIT)}"' for x in unavailable_sources[:2])
+        if len(unavailable_sources) > 2:
+            line += f'; +{len(unavailable_sources) - 2} more'
+    return lines + [line + ".", ""]
 
 
 def render(record, catalog, meta):
     sources = Sources()
-    lines = header("Verification findings", record, catalog, meta)
     totals = counts(record)
+    lines = header("Verification findings", record, catalog, meta, after_scope=result_lines(record, totals))
     lines += ["## Summary", "", f'Defects: {totals["defects"]}. ' + "; ".join(f'{s}: {n}' for s, n in totals["severity"].items()) + ".", ""]
     groups = record.get("cause_groups", [])
     grouped = {i for group in groups for i in group["checks"]}
@@ -38,7 +101,10 @@ def render(record, catalog, meta):
                 return "[Principles][" + key + "]"
             question = re.sub(r"\[Principles\]\(([^)]+)\)", principle_ref, check["question"])
             label = "Evidence" if status in {"sound", "defect", "conflict"} else "Reason"
-            lines += [f'### Principle {check["principle"]}' if check["principle"] else "### Observation", "", question, "", label + ": " + check["evidence"], ""]
+            lines += [f'### Principle {check["principle"]}' if check["principle"] else "### Observation", "", question, ""]
+            if status in ("defect", "conflict") and check.get("summary"):
+                lines += ["Summary: " + check["summary"], ""]
+            lines += [label + ": " + check["evidence"], ""]
             if status == "defect":
                 lines += ["Severity: " + check["severity"], ""]
                 if check.get("basis") == "requirement":

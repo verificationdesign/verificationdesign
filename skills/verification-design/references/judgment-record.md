@@ -11,6 +11,8 @@ eight sentences describing the components and workflow), optional non-empty stri
 `source` (an existing design document path or path:lines), and a non-empty `requirements`
 list, with no other keys. Omit `source` when the design is written from the scope and
 conversation; record that origin in a `design-source` assumption.
+A `design-contradiction` assumption records design text that contradicts an explicit
+declaration that a named card's exclusion holds. The declaration governs the verdict.
 
 Each requirement has exactly `id`, `statement`, `check` and `patterns`: ids are `V1`,
 `V2`, and so on, contiguous in list order; statement and check are non-empty strings.
@@ -30,8 +32,15 @@ Judge each condition against the card's intent; when the literal wording would d
 differently, say so in the evidence. Non-unknown verdicts require non-empty evidence. Every card has a non-empty `reason`.
 When a design has more than one surface a card could apply to (a tracker the job writes
 to and a report it compares against), the reason names the surface judged and says
-whether the other surface changes the decision. A decision is not grounded on a clause
-the design text contradicts.
+whether the other surface changes the decision.
+A decision is not grounded on a clause the design text contradicts, with one exception.
+When the design explicitly declares that a named card's exclusion (a `do_not_use_when`
+condition) holds, that declaration is a design premise and the verdict follows it as stated.
+If other design text contradicts the declaration, record the contradiction in
+an assumption with topic `design-contradiction`; it does not change the verdict. The
+exception runs in this direction only: a declaration that an exclusion does not hold,
+or that a `use_when` condition holds, is judged against the rest of the design like any
+other clause.
 For `unknown`, evidence is the reason the condition could not be judged. When no source
 bears on it, write `No source in the evidence set addresses this condition.` Do not cite
 an unrelated passage; a citation on an unknown verdict must bear on the condition.
@@ -40,10 +49,11 @@ an unrelated passage; a citation on an unknown verdict must bear on the conditio
 - `reject`: any exclusion holds, or every use_when does-not-hold with none unknown.
 - `undecided`: all other cases. Unknown exclusions block apply.
 
-Rules: `structure`, `coverage`, `conditions`, `verdicts`, `decision-apply`,
+Rules: `structure`, `coverage`, `conditions`, `no-conditions`, `verdicts`, `decision-apply`,
 `decision-reject`, `decision-undecided`, plus the shared rules `skill`, `models`,
 `assumptions`, `measurements`, `artifact-identity`, `unavailable-sources`, `priority`
 and `instantiation`, plus `resolution` and `plan`. Errors name card, rule and message; exit 3.
+`no-conditions` identifies a catalog card with no `use_when` conditions to judge.
 Success reports cards, apply, reject, undecided and unknown verdict counts; exit 0.
 
 Design requires at least one `verification-path` assumption (rule `assumptions`).

@@ -6,10 +6,10 @@ compatibility: Python 3.11 or later, standard library only. Explicit-only invoca
 disable-model-invocation: true
 metadata:
   disable-model-invocation: "true"
-  version: "1.6.1"
-  corpus-revision: "f8c268f12b40eebe5dbe017bb5ea949c88519197"
-  corpus-tag: "corpus/v1.0.0"
-  catalog-sha256: "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea"
+  version: "1.7.0"
+  corpus-revision: "0f20ac0e63273bbbc876ca6b733fc4e16347428c"
+  corpus-tag: "corpus/v1.1.0"
+  catalog-sha256: "72479ef1ba6f754cfdc6e81cfe3c5f77955b43e9208dca28648ba0eaa5fb75f7"
   principles-sha256: "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a"
 ---
 
@@ -17,7 +17,7 @@ metadata:
 
 ## Purpose
 
-Write a verification plan for the scoped work, leading with its design and numbered verification requirements, followed by the applicability judgments that justify the chosen patterns. This is neither an audit of existing code nor a mechanical inference from prose. Scripts check the record and render the plan; the operator reviews the design and judgments.
+Write a verification plan for the scoped work. The plan opens with a Result section, followed by provenance, the full design and numbered verification requirements, and the applicability judgments that justify the chosen patterns. Scripts check the record and render the plan. The operator reviews the design and judgments.
 
 ## When not to use
 
@@ -121,6 +121,10 @@ Run commands from this skill directory, with absolute paths for operator-visible
    python3 scripts/render_plan.py /absolute/path/record.json --output /absolute/path/verification-plan.md
    ```
 
+   The renderer builds Result from the validated record and places it immediately after
+   the scope. It shows a design excerpt, up to three requirements in ID order, pattern
+   decision counts, and any open decisions or evidence limits.
+
 10. Complete the closing checklist. Validation does not verify substantive judgments.
 
 Source text is optional; step 4 supplies the fetch command. Replace `principles`
@@ -136,7 +140,7 @@ and paste the JSON into the record's `unavailable_sources` list. The renderer pl
 - `scripts/check_citations.py`: check artifact citation existence, line bounds and requirement-id references only.
 - `scripts/load_catalog.py`: verify the packaged snapshot, fetch pinned source text, or report drift without switching catalogs.
 - `scripts/validate_judgments.py`: check coverage, evidence fields and applicability decisions.
-- `scripts/render_plan.py`: validate and render a plan in catalog reading order.
+- `scripts/render_plan.py`: validate and render the Result and full verification plan.
 
 ## Output
 

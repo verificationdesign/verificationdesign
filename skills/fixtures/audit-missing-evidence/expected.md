@@ -4,13 +4,30 @@ Artifact: skills/fixtures/audit-missing-evidence/artifact
 
 Scope: Audit the deployed nightly inventory summarizer and its verification behavior.
 
-Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`
+## Result
 
-Corpus tag: `corpus/v1.0.0`
+Defects recorded: 0 rows; high: 0; medium: 0; low: 0.
+Defects by principle: none.
 
-Skill: verification-audit 1.6.1
+Highlights: none.
 
-Skill pins: catalog `0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486`
+Additional defect rows: 0.
+
+Could not be judged or resolved (full details below):
+
+- Not checked: 0; principles: none.
+- Insufficient evidence: 18; principles: 1, 2, 3, 4, 5, 6, 7, 8, 9; questions: "What external observation, distinct from the generator saying done, records completion?" | "Which expected and observed values are recorded for each completion check?"; +16 more.
+- Unresolved requirement conflicts: 0; principles: none.
+- Not applicable: 0; outside scope: 0 (excluded, not unjudged).
+- Unavailable sources: 0.
+
+Corpus revision: `0f20ac0e63273bbbc876ca6b733fc4e16347428c`
+
+Corpus tag: `corpus/v1.1.0`
+
+Skill: verification-audit 1.7.0
+
+Skill pins: catalog `72479ef1ba6f754cfdc6e81cfe3c5f77955b43e9208dca28648ba0eaa5fb75f7`; principles `03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a`; checklist `73c647baa940386dc2292f4908d5781316d7f1b203b1d806f268dfffd799a796`
 
 Generator model: unknown
 
@@ -174,18 +191,18 @@ None.
 
 ## Sources
 
-Corpus revision: `f8c268f12b40eebe5dbe017bb5ea949c88519197`.
+Corpus revision: `0f20ac0e63273bbbc876ca6b733fc4e16347428c`.
 
 Principles: [verificationdesign.com][principles] ([pinned source][principles-src]).
 
 [principles]: https://verificationdesign.com/principles/
-[principles-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md
-[p1]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#1-external-signals-over-self-review
-[p2]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#2-independence-between-generation-and-verification
-[p3]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#3-step-level-checkpoints
-[p4]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#4-adversarial-framing
-[p5]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#5-explicit-criteria
-[p6]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#6-executable-verification-is-king
-[p7]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#7-cross-family-beats-self-verification
-[p8]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#8-simulate-debate
-[p9]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#9-isolate-verification-from-ambient-state
+[principles-src]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md
+[p1]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#1-external-signals-over-self-review
+[p2]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#2-independence-between-generation-and-verification
+[p3]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#3-step-level-checkpoints
+[p4]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#4-adversarial-framing
+[p5]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#5-explicit-criteria
+[p6]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#6-executable-verification-is-king
+[p7]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#7-cross-family-beats-self-verification
+[p8]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#8-simulate-debate
+[p9]: https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#9-isolate-verification-from-ambient-state

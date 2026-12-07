@@ -6,12 +6,12 @@ compatibility: Python 3.11 or later, standard library only. Explicit-only invoca
 disable-model-invocation: true
 metadata:
   disable-model-invocation: "true"
-  version: "1.6.1"
-  corpus-revision: "f8c268f12b40eebe5dbe017bb5ea949c88519197"
-  corpus-tag: "corpus/v1.0.0"
-  catalog-sha256: "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea"
+  version: "1.7.0"
+  corpus-revision: "0f20ac0e63273bbbc876ca6b733fc4e16347428c"
+  corpus-tag: "corpus/v1.1.0"
+  catalog-sha256: "72479ef1ba6f754cfdc6e81cfe3c5f77955b43e9208dca28648ba0eaa5fb75f7"
   principles-sha256: "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a"
-  checklist-sha256: "9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486"
+  checklist-sha256: "73c647baa940386dc2292f4908d5781316d7f1b203b1d806f268dfffd799a796"
 ---
 
 # Verification audit
@@ -69,7 +69,7 @@ Run commands from this skill directory, with absolute paths for operator-visible
 
    Fill every scaffold question in `record.draft.json`
    against the artifact, with evidence for sound, defect and conflict judgments and reasons for
-   the other statuses. An unmapped defect needs a non-empty `failure_note`.
+   the other statuses. An unmapped defect needs a non-empty `failure_note`. Write a `summary` on every defect and every conflict: one line, at most 160 characters, restating only what that entry's evidence shows and where, with no new claim and no fix proposal. A defect summary says what is wrong in the artifact; a conflict summary states both demands without choosing between them.
    Free defects use original questions. Record uncertainty rather
    than inventing a defect; scripts do not make these judgments. A record the principle
    asks for is a defect when the complete declaration of that behavior has no way to
@@ -153,9 +153,19 @@ and paste the JSON into the record's `unavailable_sources` list. The renderer pl
 - `scripts/load_catalog.py`: verify the packaged snapshot, fetch pinned source text, or report drift without switching catalogs.
 - `scripts/validate_findings.py`: check checklist coverage, evidence and defect fields.
 - `scripts/route_failures.py`: attach the failure map's candidate cards to recorded defects; a lookup, not a judgment.
-- `scripts/render_findings.py`: validate routing and render seven findings sections.
+- `scripts/render_findings.py`: validate routing and render a compact Result followed by provenance, Summary and seven findings sections.
 
 ## Output
+
+`findings.md` opens with its title, artifact and scope, then a record-derived Result
+before provenance. Result counts defect rows by severity and principle, highlights up
+to three by severity (high, medium, low), principle number and record order, and names
+coverage limits and unavailable sources. Highlights use each defect's `summary` when
+present and otherwise quote `evidence` (never `failure_note`); unresolved requirement
+conflicts show `summary` when present and otherwise quote the question. Result adds no
+judgments or fix proposals. Excerpts are bounded and whitespace-collapsed, with full
+text retained below. Zero defects does not mean all checks were judged. See the output
+format for the exact selection and ordering rules.
 
 Use [output-format.md](references/output-format.md) and [the template](assets/findings-template.md). Every command-line script supports `--help`; stdout is JSON, including a `text` envelope for
 source text or markdown when `--output -` is used. `--output FILE` writes the document
@@ -206,6 +216,7 @@ invocation controls do not prevent a model from opening it as a file.
   or is absent when no card applies. An unmapped defect with a `failure_note` is a complete answer.
 - Sources identify human URLs, pinned source URLs and the corpus revision.
 - Every `insufficient-evidence` entry names the missing evidence and explains why inspected sources do not settle the question.
+- Every defect and conflict carries a one-line `summary` (at most 160 characters) that restates only what its evidence shows and where, with no fix proposal; a conflict summary states both demands and takes no side.
 - Requirement conflicts quote both demands and remain for the operator to resolve.
 - Unknown judgments and unavailable evidence remain visible.
 - Output rendered to the requested file and substantive judgments left for operator review.

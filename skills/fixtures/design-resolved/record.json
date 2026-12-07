@@ -1,9 +1,9 @@
 {
-  "corpus_revision": "f8c268f12b40eebe5dbe017bb5ea949c88519197",
+  "corpus_revision": "0f20ac0e63273bbbc876ca6b733fc4e16347428c",
   "skill": {
     "name": "verification-design",
-    "version": "1.6.1",
-    "catalog_sha256": "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea",
+    "version": "1.7.0",
+    "catalog_sha256": "72479ef1ba6f754cfdc6e81cfe3c5f77955b43e9208dca28648ba0eaa5fb75f7",
     "principles_sha256": "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a"
   },
   "artifact": "skills/fixtures/design-resolved/artifact",
@@ -234,6 +234,25 @@
       ],
       "decision": "reject",
       "reason": "Generation is one-shot and the check has no agent decisions, retries or pause/resume path."
+    },
+    {
+      "id": "context-and-state/evidence-manifest",
+      "use_when": [
+        {
+          "condition": "the checker consumes a derived view and the criterion depends on identifiable source evidence",
+          "verdict": "does-not-hold",
+          "evidence": "artifact/workflow.md:5-6,10-11: The check compares the returned integer with the expected integer. The function return is the sole check target, with no derived view."
+        }
+      ],
+      "do_not_use_when": [
+        {
+          "condition": "the checker reads required values directly from the authoritative store and has no separate rendered copy to compare",
+          "verdict": "holds",
+          "evidence": "artifact/workflow.md:5-6,10-11: The returned integer is the authoritative value for the equality check. The workflow has no separate rendered copy or persistent check target."
+        }
+      ],
+      "decision": "reject",
+      "reason": "The check compares the pure function return directly. The unwritten extractor raises the brittleness question for Executable Analog (artifact/workflow.md:7)."
     },
     {
       "id": "context-and-state/state-baseline",
@@ -626,6 +645,30 @@
       "reason": "The generated function has a directly executable correctness check; no model approval is needed."
     },
     {
+      "id": "verification/fault-seed",
+      "use_when": [
+        {
+          "condition": "a release decision depends on a named obligation, the gate can be replayed, and plausible wrong candidates can be labelled independently",
+          "verdict": "does-not-hold",
+          "evidence": "artifact/workflow.md:13-14: Failure stops a local exercise with no release or promotion decision. The exact checks can be replayed and wrong results identified independently."
+        }
+      ],
+      "do_not_use_when": [
+        {
+          "condition": "the gate has no access to the evidence needed for the obligation",
+          "verdict": "does-not-hold",
+          "evidence": "artifact/workflow.md:5-8: The stated gate checks the required integer return against the specified value. The planned extractor supplies that value; its brittleness is unresolved."
+        },
+        {
+          "condition": "reviewers lack a defensible way to distinguish correct from incorrect work",
+          "verdict": "does-not-hold",
+          "evidence": "artifact/workflow.md:3-6: The specified integer results distinguish correct and incorrect returns independently of the harness verdict."
+        }
+      ],
+      "decision": "reject",
+      "reason": "The local regression has exact expected values and no release obligation."
+    },
+    {
       "id": "orchestration/cross-family",
       "use_when": [
         {
@@ -958,6 +1001,35 @@
       ],
       "decision": "reject",
       "reason": "No model-produced tool arguments cross a boundary; the function is called internally."
+    },
+    {
+      "id": "orchestration/effect-witness",
+      "use_when": [
+        {
+          "condition": "the workflow promises that a decision changes what it commits and the same decision pair can be exercised safely from equivalent initial state",
+          "verdict": "does-not-hold",
+          "evidence": "artifact/workflow.md:10-14: The workflow ends at a private function result and describes no approval decision or committed effect."
+        }
+      ],
+      "do_not_use_when": [
+        {
+          "condition": "replay could create real refunds or other irreversible effects and no simulator or reversible fixture is available",
+          "verdict": "does-not-hold",
+          "evidence": "artifact/workflow.md:10-14: The single local calculation has no external action or irreversible effect to replay."
+        },
+        {
+          "condition": "the effect cannot be witnessed within a meaningful window",
+          "verdict": "does-not-hold",
+          "evidence": "artifact/workflow.md:5-8: The only observable result in scope is the returned integer, available during the assertion."
+        },
+        {
+          "condition": "a new precondition can legitimately require reconfirmation after approval and that outcome has yet to be defined separately from a lost eligible action",
+          "verdict": "does-not-hold",
+          "evidence": "artifact/workflow.md:10-14: The local run has no approval, reconfirmation, or eligible action to commit."
+        }
+      ],
+      "decision": "reject",
+      "reason": "The scope ends at a pure function return and contains no decision-driven effect."
     }
   ],
   "assumptions": [
@@ -972,7 +1044,7 @@
   "unavailable_sources": [
     {
       "unavailable": true,
-      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md",
+      "source_url": "https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md",
       "reason": "offline"
     }
   ],

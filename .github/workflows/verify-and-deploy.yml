@@ -40,6 +40,9 @@ jobs:
       # CI runs the hermetic subset only. Link liveness is enforced locally
       # before push because cloud runner IPs are blocked by publishers/arXiv.
       - name: Repo verifier (hermetic; link liveness gated locally pre-push)
+        # Manual runs have no event base and verify only the tip commit against its parent.
+        env:
+          VERIFY_BASE_REF: ${{ (github.event_name == 'pull_request' && github.event.pull_request.base.sha) || (github.event_name == 'push' && github.event.before) || 'HEAD^' }}
         run: python3 -m research_tools verify --skip-links
 
       - name: Research tools tests (hermetic)

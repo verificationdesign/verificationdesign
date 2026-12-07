@@ -10,6 +10,7 @@ from record_fields import validate_common
 from check_citations import citations
 
 STATUSES = ("defect", "conflict", "sound", "not-applicable", "not-checked", "insufficient-evidence", "out-of-scope")
+SUMMARY_LIMIT = 160
 
 
 QUOTED = re.compile(r'"([^"]*)"|“([^“”]*)”')
@@ -125,6 +126,18 @@ def validate(record, catalog=None, questions=None, meta=None):
                     fail(i, "routing", "this status has no routing")
         if "failure_note" in check and not isinstance(check["failure_note"], str):
             fail(i, "failure", "failure_note must be a string")
+        if "summary" in check:
+            summary = check["summary"]
+            if status not in ("defect", "conflict"):
+                fail(i, "summary", "summary is allowed only on defect or conflict entries")
+            elif not isinstance(summary, str):
+                fail(i, "summary", "summary must be a string")
+            elif not summary.strip():
+                fail(i, "summary", "summary must not be empty or whitespace only")
+            elif "\n" in summary or "\r" in summary:
+                fail(i, "summary", "summary must be one line with no line breaks")
+            elif len(summary) > SUMMARY_LIMIT:
+                fail(i, "summary", f"summary must be at most {SUMMARY_LIMIT} characters")
         if "related_cards" in check:
             related = check["related_cards"]
             if status != "defect":
@@ -167,12 +180,19 @@ def validate(record, catalog=None, questions=None, meta=None):
 
 def warnings(record):
     by_evidence = {}
+    without_summary = []
     for i, check in enumerate(record["checks"]):
         if check["status"] == "defect":
             by_evidence.setdefault(check["evidence"], []).append(i)
-    return [{"rule": "identical-defect-evidence", "checks": members,
-             "message": "Byte-identical evidence suggests a shared cause but does not establish one."}
-            for members in by_evidence.values() if len(members) > 1]
+            if not nonempty(check.get("summary")):
+                without_summary.append(i)
+    result = [{"rule": "identical-defect-evidence", "checks": members,
+               "message": "Byte-identical evidence suggests a shared cause but does not establish one."}
+              for members in by_evidence.values() if len(members) > 1]
+    if without_summary:
+        result.append({"rule": "defect-without-summary", "checks": without_summary,
+                       "message": "Defect entries without a summary; a Result highlight for one of these rows quotes its evidence."})
+    return result
 
 
 def counts(record):

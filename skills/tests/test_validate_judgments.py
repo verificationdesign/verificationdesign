@@ -27,6 +27,24 @@ class DecisionTests(unittest.TestCase):
                 with self.subTest(pair=pair):
                     self.assertEqual(decision([pair[0]], [pair[1]]), expected[pair])
 
+    def test_decision_refuses_empty_use_when(self):
+        with self.assertRaises(ValueError) as error:
+            decision([], ["holds"])
+        self.assertEqual(str(error.exception), "card has no use_when conditions to judge")
+
+    def test_validation_refuses_catalog_card_without_use_when(self):
+        catalog, meta = loader.load_catalog()
+        record = fixture("design")
+        card = next(card for card in record["cards"] if card["decision"] == "reject")
+        source = next(source for source in catalog["cards"] if source["id"] == card["id"])
+        source["use_when"] = []
+        card["use_when"] = []
+        self.assertEqual(validate(record, catalog, meta), [{
+            "card": card["id"],
+            "rule": "no-conditions",
+            "message": "card has no use_when conditions to judge",
+        }])
+
     def test_vj_1_malformed_records_fail_validation_without_crash(self):
             catalog, _ = loader.load_catalog()
             for value in (None, [], "record", 1):
@@ -363,7 +381,7 @@ class JudgmentContractTests(ScriptCase):
         record = json.loads((ROOT / 'skills/fixtures/design-resolved/record.json').read_text())
         result = self.call('design', 'validate_judgments.py', record)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(json.loads(result.stdout), {'valid': True, 'cards': 17, 'apply': 1, 'reject': 15, 'undecided': 1, 'unknown': 1})
+        self.assertEqual(json.loads(result.stdout), {'valid': True, 'cards': 20, 'apply': 1, 'reject': 18, 'undecided': 1, 'unknown': 1})
         self.assertEqual(result.stderr, '')
 
 

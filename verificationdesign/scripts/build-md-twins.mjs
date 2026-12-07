@@ -43,9 +43,50 @@ function firstParagraph(body, heading) {
   return extractSection(body, heading).split(/\n\s*\n/)[0];
 }
 
+function cleanListItem(value) {
+  return value.replace(/\*\*|\*|`/g, '').replace(/\s+/g, ' ').trim().replace(/;$/, '');
+}
+
 function bullets(body, heading) {
   return [...extractSection(body, heading).matchAll(/^[*-] (.+(?:\n[ \t]+.+)*)/gm)]
-    .map((match) => match[1].replace(/\*\*|\*|`/g, '').replace(/\s+/g, ' ').trim().replace(/;$/, ''));
+    .map((match) => cleanListItem(match[1]));
+}
+
+const sidecarHeadings = {
+  do_not_use_when: 'Do Not Use When',
+  observable_signal: 'Observable Signal',
+};
+
+function catalogLists(card, sidecar) {
+  let useWhen = bullets(card.body, 'Use When');
+  if (useWhen.length === 0) {
+    const paragraph = cleanListItem(firstParagraph(card.body, 'Use When'));
+    const lead = ['Use this pattern when ', `Use ${card.title} when `]
+      .find((prefix) => paragraph.startsWith(prefix));
+    const condition = lead ? paragraph.slice(lead.length).split(/\.(?= |$)/, 1)[0] : '';
+    if (!/\p{L}/u.test(condition)) throw new Error(`${card.id}: invalid use_when prose`);
+    useWhen = [cleanListItem(condition)];
+  }
+
+  const lists = { use_when: useWhen };
+  for (const [field, heading] of Object.entries(sidecarHeadings)) {
+    const items = bullets(card.body, heading);
+    if (items.length) {
+      if (Object.hasOwn(sidecar, field)) throw new Error(`${card.id}: ${field} has bullets and a sidecar entry`);
+      lists[field] = items;
+      continue;
+    }
+    const entry = sidecar[field];
+    if (entry?.section_sha256 !== sha256(extractSection(card.body, heading))) {
+      throw new Error(`${card.id}: ${field} has a missing or stale sidecar hash`);
+    }
+    if (!Array.isArray(entry.items) || entry.items.length === 0 ||
+        entry.items.some((item) => typeof item !== 'string' || !/\p{L}/u.test(item))) {
+      throw new Error(`${card.id}: ${field} has invalid sidecar items`);
+    }
+    lists[field] = entry.items;
+  }
+  return lists;
 }
 
 function sortKeys(value) {
@@ -104,6 +145,20 @@ for (const file of cardFiles) {
 }
 
 const byId = new Map(cards.map((card) => [card.id, card]));
+const sidecar = JSON.parse(await readFile(join(REPO, 'ai-design-patterns/catalog-lists.json'), 'utf8'));
+if (!sidecar || typeof sidecar !== 'object' || Array.isArray(sidecar)) {
+  throw new Error('catalog-lists.json must contain a card-id object');
+}
+for (const [id, fields] of Object.entries(sidecar)) {
+  if (!byId.has(id)) throw new Error(`catalog-lists.json: unknown card ${id}`);
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields) || !Object.keys(fields).length) {
+    throw new Error(`catalog-lists.json: ${id} must name at least one field`);
+  }
+  for (const field of Object.keys(fields)) {
+    if (!Object.hasOwn(sidecarHeadings, field)) throw new Error(`${id}: unknown sidecar field ${field}`);
+  }
+}
+const listsById = new Map(cards.map((card) => [card.id, catalogLists(card, sidecar[card.id] ?? {})]));
 const byTitle = new Map(cards.map((card) => [card.title, card]));
 const fullOrder = READING_ORDER.map((id) => {
   const card = byId.get(id);
@@ -324,9 +379,7 @@ const catalog = {
     source_url: `${REPO_URL.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/${REVISION}/${card.source}`,
     related: selectedRelated(card).map(({ id }) => id),
     determinism_move: firstParagraph(card.body, 'Determinism Move'),
-    observable_signal: bullets(card.body, 'Observable Signal'),
-    use_when: bullets(card.body, 'Use When'),
-    do_not_use_when: bullets(card.body, 'Do Not Use When'),
+    ...listsById.get(card.id),
     pattern_example: /### Pattern[^\n]*\n(?:(?!\n###? )[^])*?```python\n/.test(card.body) ? 'executable' : 'none',
     evidence_count: bullets(card.body, 'Evidence').length,
     source_sha256: sha256(card.body),

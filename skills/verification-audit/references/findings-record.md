@@ -60,6 +60,16 @@ a validator gap.
 failure applies, or the shared cause), optional on a mapped defect, and empty otherwise.
 It renders whenever non-empty.
 
+Optional `summary` (rule `summary`) is allowed only on `defect` and `conflict` entries:
+a non-empty string with no line breaks (`\n` or `\r`), at most 160 characters, in the
+auditor's words. It restates only what the entry's `evidence` shows and where, with no
+new claim and no fix proposal: on a defect, what is wrong in the artifact; on a
+conflict, both demands, without choosing between them. The validator checks its shape,
+not its agreement with the evidence; `check_citations.py` checks any location it cites.
+Absence is valid; without `summary`, the Result block quotes `evidence` for a defect
+highlight and quotes the question for an unresolved requirement conflict, and the
+detailed section omits the `Summary:` line.
+
 Optional record-level `cause_groups` is a list of objects such as
 `{"cause": "Missing criteria provenance", "checks": [2, 5]}`. `cause` is a non-empty
 string describing the auditor's shared-cause judgment; `checks` lists at least two
@@ -72,9 +82,11 @@ own status, evidence and severity; never file a shared cause once and substitute
 The Summary reports author-assigned cause groups and ungrouped defect rows separately;
 optional grouping cannot establish a complete count of distinct causes.
 On successful validation, `warnings` lists defect entries with byte-identical evidence
-under rule `identical-defect-evidence`, whether grouped or not. Identical evidence
-suggests one cause and does not establish it. These warnings are advisory and do not
-change the exit code.
+under rule `identical-defect-evidence`, whether grouped or not, and lists defect
+entries that have no `summary` in a single `defect-without-summary` warning noting that
+a Result highlight for such a row quotes its evidence (conflicts without `summary` do
+not warn). Identical evidence suggests one cause and does not establish it. These warnings
+are advisory and do not change the exit code.
 
 The six mapped failures are routing aids,
 not an exhaustive taxonomy; they describe agent behaviors, so a structural defect (a
@@ -89,7 +101,7 @@ judgment. Non-defects cannot carry it. The renderer rejects incorrect routing.
 
 Rules: `structure`, `coverage` (including free out-of-scope restrictions), `status`
 (the seven statuses above), `basis` (defects only; `principle` or `requirement`,
-with a quoted criterion and location for `requirement`), `evidence`, `failure`, `severity`, `routing`, `cause-groups`, plus the shared
+with a quoted criterion and location for `requirement`), `evidence`, `failure`, `summary` (optional one-line text up to 160 characters on defect or conflict entries), `severity`, `routing`, `cause-groups`, plus the shared
 rules `skill`, `models`, `assumptions`, `measurements`, `artifact-identity` and
 `unavailable-sources`. Errors report card (null), check index, rule and message; exit 3.
 Success reports checks, defects, counts per status, defects by severity and a `warnings` list; exit 0.
@@ -193,7 +205,7 @@ the file's directory when it does not exist yet. FILE receives the record with a
 on stdout; `-` emits one JSON envelope containing `record` and `counts`.
 
 Run `check_citations.py record.json [--root DIR ...] [--output FILE|-]` after validation.
-It scans evidence, reason, statement, note, instantiation, check and self_review_points strings for `path:N` or
+It scans evidence, summary, reason, statement, note, instantiation, check and self_review_points strings for `path:N` or
 `path:N-M` (paths must contain a dot or slash). Every cited line range carries its path;
 a bare range after a comma is prose and is not checked. When the record has a plan, it also checks
 that every requirement id mentioned in those strings (`V2`, `V3`) exists in
@@ -224,6 +236,7 @@ scaffold unchanged.
   "principle": 2,
   "question": "Who evaluates the generated output, and what evidence separates that evaluator from the generator? [Principles](<pinned principles url>#2-independence-between-generation-and-verification)",
   "status": "defect",
+  "summary": "artifact/workflow.md:12-14 lets the generating agent approve its own summary without an independent evaluator.",
   "evidence": "artifact/workflow.md:12-14: the same agent that writes the summary marks it approved; no second evaluator appears anywhere in the artifact.",
   "failure": "The agent reviews itself and misses obvious problems.",
   "failure_note": "",

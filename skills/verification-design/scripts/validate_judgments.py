@@ -9,6 +9,7 @@ import datetime
 import re
 
 VERDICTS = {"holds", "does-not-hold", "unknown"}
+NO_CONDITIONS = "card has no use_when conditions to judge"
 
 
 def nonempty(value):
@@ -16,6 +17,8 @@ def nonempty(value):
 
 
 def decision(use, exclude):
+    if not use:
+        raise ValueError(NO_CONDITIONS)
     if "holds" in exclude or all(v == "does-not-hold" for v in use):
         return "reject"
     if "holds" in use and all(v == "does-not-hold" for v in exclude):
@@ -149,6 +152,9 @@ def validate(record, catalog=None, meta=None):
     by_id = {c["id"]: c for c in cards}
     for source in catalog["cards"]:
         card = by_id[source["id"]]
+        if not source["use_when"]:
+            fail(card["id"], "no-conditions", NO_CONDITIONS)
+            continue
         for group in ("use_when", "do_not_use_when"):
             if [c.get("condition") for c in card[group]] != source[group]:
                 fail(card["id"], "conditions", group + " must match every catalog condition verbatim in catalog order")

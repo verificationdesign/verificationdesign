@@ -1,11 +1,11 @@
 {
-  "corpus_revision": "f8c268f12b40eebe5dbe017bb5ea949c88519197",
+  "corpus_revision": "0f20ac0e63273bbbc876ca6b733fc4e16347428c",
   "skill": {
     "name": "verification-audit",
-    "version": "1.6.1",
-    "catalog_sha256": "0a018695cb97eb076176d182b794456e0aba216a1d195f2ea1b7957223c11bea",
+    "version": "1.7.0",
+    "catalog_sha256": "72479ef1ba6f754cfdc6e81cfe3c5f77955b43e9208dca28648ba0eaa5fb75f7",
     "principles_sha256": "03033f7084e8fee60e5f7fff7249238af9f375942ad856d4cf485d22d68bf61a",
-    "checklist_sha256": "9db4c72d4d47efb5861c6621543bebbf73027978ffbf6ef0c5ecbc452ad42486"
+    "checklist_sha256": "73c647baa940386dc2292f4908d5781316d7f1b203b1d806f268dfffd799a796"
   },
   "artifact": "skills/fixtures/audit-missing-evidence/artifact",
   "scope": "Audit the deployed nightly inventory summarizer and its verification behavior.",
@@ -16,7 +16,7 @@
   "checks": [
     {
       "principle": 1,
-      "question": "What external observation, distinct from the generator saying done, records completion? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#1-external-signals-over-self-review)",
+      "question": "What external observation, distinct from the generator saying done, records completion? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#1-external-signals-over-self-review)",
       "status": "not-applicable",
       "evidence": "",
       "failure": null,
@@ -25,7 +25,7 @@
     },
     {
       "principle": 1,
-      "question": "Which expected and observed values are recorded for each completion check? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#1-external-signals-over-self-review)",
+      "question": "Which expected and observed values are recorded for each completion check? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#1-external-signals-over-self-review)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -34,7 +34,7 @@
     },
     {
       "principle": 2,
-      "question": "Who evaluates the generated output, and what evidence separates that evaluator from the generator? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#2-independence-between-generation-and-verification)",
+      "question": "Who evaluates the generated output, and what evidence separates that evaluator from the generator? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#2-independence-between-generation-and-verification)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -43,7 +43,7 @@
     },
     {
       "principle": 2,
-      "question": "Which generator context is withheld from the verifier, and where is that boundary recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#2-independence-between-generation-and-verification)",
+      "question": "Which generator context is withheld from the verifier, and where is that boundary recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#2-independence-between-generation-and-verification)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -52,7 +52,7 @@
     },
     {
       "principle": 3,
-      "question": "Which intermediate steps emit observable signals before the final completion decision? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#3-step-level-checkpoints)",
+      "question": "Which intermediate steps emit observable signals before the final completion decision? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#3-step-level-checkpoints)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -61,7 +61,7 @@
     },
     {
       "principle": 3,
-      "question": "Where are a failed checkpoint and the resulting stop or escalation recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#3-step-level-checkpoints)",
+      "question": "Where are a failed checkpoint and the resulting stop or escalation recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#3-step-level-checkpoints)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -70,7 +70,7 @@
     },
     {
       "principle": 4,
-      "question": "Which checks search for a counterexample to completion, with the observed result recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#4-adversarial-framing)",
+      "question": "Which checks search for a counterexample to completion, with the observed result recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#4-adversarial-framing)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -79,7 +79,7 @@
     },
     {
       "principle": 4,
-      "question": "What evidence, recorded in the artifact, shows that a failing artifact can be rejected by the verification procedure? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#4-adversarial-framing)",
+      "question": "What evidence, recorded in the artifact, shows that a failing artifact can be rejected by the verification procedure? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#4-adversarial-framing)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -88,7 +88,7 @@
     },
     {
       "principle": 5,
-      "question": "Where are the expected conditions and criterion identifiers specified before evaluation? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#5-explicit-criteria)",
+      "question": "Where are the expected conditions and criterion identifiers specified before evaluation? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#5-explicit-criteria)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -97,7 +97,7 @@
     },
     {
       "principle": 5,
-      "question": "How does the artifact record the criteria version used for each verdict? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#5-explicit-criteria)",
+      "question": "How does the artifact record the criteria version used for each verdict? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#5-explicit-criteria)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -106,7 +106,7 @@
     },
     {
       "principle": 6,
-      "question": "Which claims are checked by executable assertions or comparisons, and where are their results? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#6-executable-verification-is-king)",
+      "question": "Which claims are checked by executable assertions or comparisons, and where are their results? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#6-executable-verification-is-king)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -115,7 +115,7 @@
     },
     {
       "principle": 6,
-      "question": "Which claims still depend on judgment, and what evidence bounds those claims? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#6-executable-verification-is-king)",
+      "question": "Which claims still depend on judgment, and what evidence bounds those claims? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#6-executable-verification-is-king)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -124,7 +124,7 @@
     },
     {
       "principle": 7,
-      "question": "When model review is used, what generator and verifier model families are recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#7-cross-family-beats-self-verification)",
+      "question": "When model review is used, what generator and verifier model families are recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#7-cross-family-beats-self-verification)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -133,7 +133,7 @@
     },
     {
       "principle": 7,
-      "question": "When model review is used, what evidence supports the selected verifier model family for this artifact and scope? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#7-cross-family-beats-self-verification)",
+      "question": "When model review is used, what evidence supports the selected verifier model family for this artifact and scope? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#7-cross-family-beats-self-verification)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -142,7 +142,7 @@
     },
     {
       "principle": 8,
-      "question": "When independent reviewers disagree, where are their claims and evidence recorded separately? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#8-simulate-debate)",
+      "question": "When independent reviewers disagree, where are their claims and evidence recorded separately? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#8-simulate-debate)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -151,7 +151,7 @@
     },
     {
       "principle": 8,
-      "question": "What explicit rule routes unresolved disagreement or stops further review? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#8-simulate-debate)",
+      "question": "What explicit rule routes unresolved disagreement or stops further review? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#8-simulate-debate)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -160,7 +160,7 @@
     },
     {
       "principle": 9,
-      "question": "What before-state or isolated baseline lets a check attribute its observation to this run? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#9-isolate-verification-from-ambient-state)",
+      "question": "What before-state or isolated baseline lets a check attribute its observation to this run? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#9-isolate-verification-from-ambient-state)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,
@@ -169,7 +169,7 @@
     },
     {
       "principle": 9,
-      "question": "Where are run identifiers, state changes and observed deltas recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/f8c268f12b40eebe5dbe017bb5ea949c88519197/verification_design.md#9-isolate-verification-from-ambient-state)",
+      "question": "Where are run identifiers, state changes and observed deltas recorded? [Principles](https://raw.githubusercontent.com/verificationdesign/verificationdesign/0f20ac0e63273bbbc876ca6b733fc4e16347428c/verification_design.md#9-isolate-verification-from-ambient-state)",
       "status": "insufficient-evidence",
       "evidence": "artifact/workflow.md:3-5 describes deployed behavior but supplies no run evidence. A deployed run trace, the checker implementation and its expected/observed results would settle this question.",
       "failure": null,

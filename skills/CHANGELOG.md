@@ -1,5 +1,62 @@
 # Changelog
 
+## skills/v1.7.0 (2026-11-26)
+
+Re-pins to `corpus/v1.1.0` with 20 cards, adding Fault Seed,
+Evidence Manifest, and Effect Witness. Design records now require judgments for
+the three new cards. Both record types carry the new revision and catalog hash.
+The 17 cards from `corpus/v1.0.0` retain their applicability conditions.
+
+Both rendered documents
+(`findings.md` and `verification-plan.md`) now open with a compact `## Result` section
+placed directly after the scope line, before provenance. The audit Result is built from
+the validated record alone; the design Result also uses the pinned catalog's card titles
+and order. Both use a shared single-line excerpt helper and header insertion point in
+`render_fields.py`.
+
+The catalog loader refuses incomplete card content, and judgment validation reports
+`no-conditions` when a card has no `use_when` conditions.
+
+The audit record gains an optional one-line `summary` field (at most 160 characters,
+no line breaks) on `defect` and `conflict` entries, validated by rule `summary`, along
+with an advisory `defect-without-summary` warning naming defect indices that lack a
+summary. In the audit Result block, defect highlights show `summary` unquoted when
+present and otherwise quote `evidence` (never `failure_note`), and unresolved
+requirement conflicts show each row's `summary` when present or otherwise quote the
+checklist question; detailed Defects and Requirement conflicts sections print
+`Summary:` before `Evidence:` when `summary` is present.
+
+To migrate a v1.6.1 record, update `skill.version`, `corpus_revision`, and
+`skill.catalog_sha256`. The value of `skill.principles_sha256` is unchanged.
+Audit records also need the new `skill.checklist_sha256` and the re-pinned
+question strings. Routed output for three mapped failures now lists one more
+candidate card each, and existing `related_cards` stay valid.
+Design records also need judgments for the three new cards. The declared exclusion
+rule requires no schema change. If a design record overrode an explicitly declared
+exclusion because other design text contradicted it, re-judge that card and add a
+`design-contradiction` assumption. The validator cannot detect when this re-judgment
+is needed. Without summaries the Result block quotes evidence for defect highlights
+and questions for conflicts.
+Adds two negative fixtures for `summary` on a sound entry and over 160
+characters on a defect, adds a summary to `audit-known-defect` and to the conflict row
+in `audit-requirement-conflict`, records the conflicting design text in
+`design-applicability-violation`, and regenerates all six `expected.md` files.
+
+When a design explicitly declares that a named card's exclusion holds, follow that
+declaration as stated and record any contradicting design text in a
+`design-contradiction` assumption. Declarations that an exclusion does not hold or
+that a `use_when` condition holds are judged against the rest of the design. This
+judgment-policy change records the maintainer's v1.6.1 ruling on Comparator's declared
+cost exclusion.
+
+Blind tests of the six fixtures ran on Claude Code 2.1.332 and Codex CLI 0.172.0 on
+2026-11-30 against this release's frozen packages in clean fixture copies, with the
+design-resolved second phase supplying the later build. Fourteen of fourteen outputs
+met the fixture's required result. An earlier run at `d2c00d4` scored thirteen of
+fourteen, with Claude applying Comparator against the design's declared cost
+exclusion. The declared-exclusion rule above was added in response and the full set
+was rerun. Invocation-control probes were not rerun.
+
 ## skills/v1.6.1 (2026-09-27)
 
 Patch release. Pins unchanged `corpus/v1.0.0`. Source: the maintainer's validator-gap

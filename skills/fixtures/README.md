@@ -3,8 +3,8 @@
 These fixtures exercise deterministic record validation, failure routing and rendering.
 They do not establish the truth of agent judgments or replace blind host tests.
 
-- `design-sound`: two applied cards, complete 17-card coverage, no unknowns, and rejections including one for absent applicability.
-- `design-applicability-violation`: a holding exclusion rejects Comparator; five negatives isolate exclusion, absent applicability, unknown exclusion, missing condition and reordered condition failures.
+- `design-sound`: two applied cards, complete 20-card coverage, no unknowns, and rejections including one for absent applicability.
+- `design-applicability-violation`: the explicitly declared cost exclusion rejects Comparator and a `design-contradiction` assumption records the conflicting workflow text; five negatives isolate exclusion, absent applicability, unknown exclusion, missing condition and reordered condition failures.
 - `design-resolved`: Comparator applied; Executable Analog undecided at spec stage, with a later build resolution and four resolution negatives.
 - `audit-known-defect`: one self-review defect under principle 2, routed via the failure map.
 - `audit-requirement-conflict`: a self-approval requirement conflicts with principle 2; a separate missing receipt writer violates a stated acceptance criterion.
@@ -12,7 +12,7 @@ They do not establish the truth of agent judgments or replace blind host tests.
 
 Each directory contains a small raw artifact, a filled record and expected markdown.
 Negative records have a sibling expected JSON file with `exit_code` and exact `rules`.
-The checker validates all six positive records, compares all rendered bytes (routed and unrouted) and checks all thirty-two negatives.
+The checker validates all six positive records, compares all rendered bytes (routed and unrouted) and checks all thirty-four negatives.
 
 Version 1.1.0 also covers assumptions, priority, measurements, unavailable sources,
 instantiation, six audit statuses and unfilled scaffold rejection. Individual READMEs

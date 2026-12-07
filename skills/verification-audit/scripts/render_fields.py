@@ -5,10 +5,22 @@ from load_catalog import emit
 import json
 
 
-def header(title, record, catalog, meta):
+def excerpt(text, limit):
+    """Collapse whitespace and bound text to limit characters with ASCII ellipsis."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    prefix = text[:limit - 3]
+    if " " in prefix:
+        prefix = prefix.rsplit(" ", 1)[0].rstrip()
+    return prefix + "..."
+
+
+def header(title, record, catalog, meta, *, after_scope=()):
     lines = ["# " + title, "", f'Artifact: {record["artifact"]}', "",
-             f'Scope: {record["scope"]}', "", f'Corpus revision: `{catalog["revision"]}`', "",
-             f'Corpus tag: `{meta["corpus-tag"]}`', ""]
+             f'Scope: {record["scope"]}', ""]
+    lines.extend(after_scope)
+    lines += [f'Corpus revision: `{catalog["revision"]}`', "", f'Corpus tag: `{meta["corpus-tag"]}`', ""]
     skill = record["skill"]
     pins = "; ".join(f'{key.removesuffix("_sha256")} `{value}`' for key, value in skill.items() if key.endswith("_sha256"))
     lines += [f'Skill: {skill["name"]} {skill["version"]}', "", f'Skill pins: {pins}', "",
